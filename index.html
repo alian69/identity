@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d0f12">
   <meta name="description" content="Identity — a searchable collection of people and their stories.">
-  <title>Identity — People, clearly</title>
+  <title>IDENTITY</title>
   <link rel="icon" type="image/png" href="https://alian69.github.io/identity/icon.png">
   <link rel="apple-touch-icon" href="https://alian69.github.io/identity/icon.png">
   <link rel="preconnect" href="https://api.github.com">
@@ -4507,47 +4507,164 @@ yield|উৎপাদন করা
         return html.join("\n");
       }
 
-      async function loadProfiles() {
-        $("#databaseStatus").textContent = t("loading"); state.loadingError = false;
-        try {
-          const response = await fetch(API_TREE, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" });
-          if (!response.ok) throw new Error(`GitHub returned ${response.status}`);
-          const treeData = await response.json();
-          if (!Array.isArray(treeData.tree)) throw new Error("Unexpected repository tree response");
-          const files = treeData.tree.filter(item => item.type === "blob" && /^people\/.+\.md$/i.test(item.path) && !/(^|\/)(readme|template|index)\.md$/i.test(item.path));
-          if (files.length === 0) {
-            state.profiles = []; state.loaded = true;
-            $("#databaseStatus").textContent = t("loaded")(0);
-            renderSearchInto($("#homeSearchInput").value, "home"); return;
-          }
-          let failed = 0; const profiles = [];
-          for (let start = 0; start < files.length; start += 8) {
-            const batch = files.slice(start, start + 8);
-            const loaded = await Promise.all(batch.map(async file => {
-              try {
-                const url = RAW_ROOT + file.path.split("/").map(encodeURIComponent).join("/");
-                const result = await fetch(url, { cache: "default" });
-                if (!result.ok) throw new Error(`HTTP ${result.status}`);
-                return profileFromMarkdown(file.path, await result.text());
-              } catch (_) { failed++; return null; }
-            }));
-            profiles.push(...loaded.filter(Boolean));
-          }
-          state.profiles = profiles; state.loaded = true; state.loadingError = failed > 0;
-          const status = t("loaded")(profiles.length);
-          $("#databaseStatus").textContent = failed ? `${status} · ${t("partialError")}` : status;
-          renderSearchInto($("#homeSearchInput").value, "home");
-          if ($("#searchSheet").classList.contains("open") && state.lastSearchedQuery) renderSearchInto(state.lastSearchedQuery, "sheet");
-          if (state.view === "identity" && state.currentProfile) {
-            const updated = state.profiles.find(p => p.path === state.currentProfile.path);
-            if (updated) { state.currentProfile = updated; renderIdentity(updated, false); }
-          }
-        } catch (error) {
-          state.loaded = true; state.loadingError = true;
-          $("#databaseStatus").textContent = t("loadError");
-          console.error("Identity profile loading failed:", error);
-          renderSearchInto($("#homeSearchInput").value, "home");
+      function retryWait(response, attempt) {
+        const retryAfter = response?.headers?.get("retry-after");
+        if (retryAfter) {
+          const seconds = Number(retryAfter);
+          if (Number.isFinite(seconds)) return Math.max(1000, Math.min(seconds * 1000, 15 * 60 * 1000));
+          const dateDelay = Date.parse(retryAfter) - Date.now();
+          if (Number.isFinite(dateDelay) && dateDelay > 0) return Math.min(dateDelay, 15 * 60 * 1000);
         }
+        const reset = Number(response?.headers?.get("x-ratelimit-reset"));
+        if (Number.isFinite(reset) && reset > 0 && response?.headers?.get("x-ratelimit-remaining") === "0") {
+          return Math.max(1000, Math.min(reset * 1000 - Date.now() + 1000, 60 * 60 * 1000));
+        }
+        return Math.min(1000 * (2 ** Math.min(attempt, 6)), 60000);
+      }
+
+      function updateProfileLoadingStatus(loaded, total, failed = 0) {
+        const status = $("#databaseStatus");
+        if (!status) return;
+        if (loaded < total) {
+          status.textContent = state.language === "bn"
+            ? `${total}টির মধ্যে ${loaded}টি প্রোফাইল লোড হয়েছে · বাকিগুলো আবার চেষ্টা করা হচ্ছে…`
+            : `${loaded} of ${total} profiles loaded · retrying the rest…`;
+        } else {
+          status.textContent = failed
+            ? `${t("loaded")(loaded)} · ${t("partialError")}`
+            : t("loaded")(loaded);
+        }
+      }
+
+      function refreshProfileViews() {
+        renderSearchInto($("#homeSearchInput").value, "home");
+        if ($("#searchSheet").classList.contains("open") && state.lastSearchedQuery) {
+          renderSearchInto(state.lastSearchedQuery, "sheet");
+        }
+        if (state.view === "identity" && state.currentProfile) {
+          const updated = state.profiles.find(profile => profile.path === state.currentProfile.path);
+          if (updated) {
+            state.currentProfile = updated;
+            renderIdentity(updated, false);
+          }
+        }
+        const hash = location.hash;
+        if (hash.startsWith("#person/") && state.view !== "identity") {
+          let path = "";
+          try { path = decodeURIComponent(hash.slice(8)); } catch (_) { return; }
+          const profile = state.profiles.find(item => item.path === path);
+          if (profile) {
+            state.currentProfile = profile;
+            setMainView("identity");
+            renderIdentity(profile, true);
+          }
+        }
+      }
+
+      async function loadProfiles() {
+        const status = $("#databaseStatus");
+        status.textContent = t("loading");
+        state.loadingError = false;
+
+        // Retry repository discovery on network errors, rate limits, and GitHub server errors.
+        let treeData;
+        let attempt = 0;
+        while (!treeData) {
+          try {
+            const response = await fetch(API_TREE, {
+              headers: { Accept: "application/vnd.github+json" },
+              cache: "no-store"
+            });
+            if (!response.ok) {
+              const message = await response.clone().text().catch(() => "");
+              const rateLimited = response.status === 429 ||
+                (response.status === 403 && (response.headers.get("x-ratelimit-remaining") === "0" || /rate limit|secondary rate/i.test(message)));
+              if (!rateLimited && response.status < 500 && response.status !== 408) {
+                throw new Error(`GitHub returned ${response.status}: ${message.slice(0, 180)}`);
+              }
+              const delay = retryWait(response, attempt++);
+              console.warn(`GitHub repository list returned ${response.status}; retrying in ${delay}ms.`);
+              await new Promise(resolve => setTimeout(resolve, delay));
+              continue;
+            }
+            const parsedTree = await response.json();
+            if (!Array.isArray(parsedTree.tree)) throw new Error("Unexpected repository tree response");
+            treeData = parsedTree;
+          } catch (error) {
+            if (/^GitHub returned 4(?!08)/.test(error.message || "")) throw error;
+            const delay = retryWait(null, attempt++);
+            console.warn(`Could not load the GitHub repository list; retrying in ${delay}ms.`, error);
+            status.textContent = state.language === "bn"
+              ? "প্রোফাইল তালিকা পাওয়া যাচ্ছে না · আবার চেষ্টা করা হচ্ছে…"
+              : "Could not reach the profile list · retrying…";
+            await new Promise(resolve => setTimeout(resolve, delay));
+          }
+        }
+
+        const files = treeData.tree.filter(item => item.type === "blob" &&
+          /^people\/.+\.md$/i.test(item.path) &&
+          !/(^|\/)(readme|template|index)\.md$/i.test(item.path));
+
+        state.profiles = [];
+        state.loaded = true;
+        if (!files.length) {
+          status.textContent = t("loaded")(0);
+          renderSearchInto($("#homeSearchInput").value, "home");
+          return;
+        }
+
+        // Independent workers prevent one unavailable Markdown file from blocking every other profile.
+        let nextFile = 0;
+        let completed = 0;
+        let permanentlyFailed = 0;
+        const worker = async () => {
+          while (nextFile < files.length) {
+            const file = files[nextFile++];
+            const url = RAW_ROOT + file.path.split("/").map(encodeURIComponent).join("/");
+            let fileAttempt = 0;
+            while (true) {
+              try {
+                const response = await fetch(url, { cache: "no-store" });
+                if (!response.ok) {
+                  const message = await response.clone().text().catch(() => "");
+                  const rateLimited = response.status === 429 ||
+                    (response.status === 403 && (response.headers.get("x-ratelimit-remaining") === "0" || /rate limit|secondary rate/i.test(message)));
+                  const transient = rateLimited || response.status >= 500 || response.status === 408;
+                  if (!transient) {
+                    console.error(`Skipping unavailable profile ${file.path}: HTTP ${response.status}`);
+                    permanentlyFailed++;
+                    completed++;
+                    updateProfileLoadingStatus(completed - permanentlyFailed, files.length, permanentlyFailed);
+                    break;
+                  }
+                  const delay = retryWait(response, fileAttempt++);
+                  console.warn(`Retrying ${file.path} after HTTP ${response.status} in ${delay}ms.`);
+                  await new Promise(resolve => setTimeout(resolve, delay));
+                  continue;
+                }
+
+                const profile = profileFromMarkdown(file.path, await response.text());
+                if (!profile) throw new Error("The Markdown file did not produce a profile");
+                state.profiles.push(profile);
+                completed++;
+                updateProfileLoadingStatus(completed - permanentlyFailed, files.length, permanentlyFailed);
+                refreshProfileViews();
+                break;
+              } catch (error) {
+                const delay = retryWait(null, fileAttempt++);
+                console.warn(`Could not load ${file.path}; retrying in ${delay}ms.`, error);
+                await new Promise(resolve => setTimeout(resolve, delay));
+              }
+            }
+          }
+        };
+
+        updateProfileLoadingStatus(0, files.length);
+        Promise.all(Array.from({ length: Math.min(6, files.length) }, () => worker())).then(() => {
+          updateProfileLoadingStatus(files.length - permanentlyFailed, files.length, permanentlyFailed);
+          state.loadingError = permanentlyFailed > 0;
+          refreshProfileViews();
+        }).catch(error => console.error("Profile loading workers stopped unexpectedly:", error));
       }
 
       function profileDisplayName(profile) {
