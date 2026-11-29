@@ -98,8 +98,8 @@
     .language-button { padding: 0 12px; gap: 7px; font-size: .85rem; font-weight: 650; }
     .language-button .flag { font-size: 1.05rem; }
     .page-shell { width: min(1040px, calc(100% - 40px)); margin: 0 auto; padding: calc(var(--header-height) + 44px) 0 70px; min-height: 100vh; }
-    .home-view { min-height: calc(100vh - var(--header-height) - 110px); display: grid; place-items: center; }
-    .hero { width: min(720px, 100%); text-align: center; padding: 50px 0 76px; }
+    .home-view { min-height: calc(100vh - var(--header-height) - 110px); display: grid; place-items: start center; }
+    .hero { width: min(720px, 100%); min-width: 0; text-align: center; padding: 25px 0 76px; }
     .eyebrow { display: inline-flex; align-items: center; gap: 9px; color: var(--muted); font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .17em; }
     .eyebrow::before, .eyebrow::after { content: ""; width: 22px; height: 1px; background: var(--line); }
     .hero h1 { margin: 18px 0 12px; font-size: clamp(3.4rem, 10vw, 6.3rem); line-height: .98; font-weight: 780; letter-spacing: -.085em; }
@@ -108,8 +108,10 @@
       width: min(640px, 100%); min-width: 0; margin: 34px auto 0; padding: 7px;
       border: 1px solid var(--line); border-radius: 19px; background: var(--surface);
       display: flex; align-items: center; gap: 9px; box-shadow: 0 16px 50px rgba(0,0,0,.04);
+      max-width: 100%; position: relative;
       transition: border-color .12s ease;
     }
+    #homeSearchForm { animation: search-float 5.8s ease-in-out infinite; will-change: transform; }
     .search-form:focus-within { border-color: rgba(128,128,128,.55); transform: none; box-shadow: none; }
     .search-symbol { width: 22px; height: 22px; margin-left: 12px; flex: 0 0 auto; opacity: .68; }
     .search-symbol svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
@@ -125,10 +127,12 @@
     }
     .search-submit:hover { transform: none; opacity: .88; }
     .moving-hints { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; margin: 23px auto 0; }
-    .hint-pill { border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; color: var(--muted); font-size: .78rem; background: var(--soft); animation: none; }
-    .hint-pill:nth-child(2) { animation-delay: -.9s; }
-    .hint-pill:nth-child(3) { animation-delay: -1.8s; }
-    .hint-pill:nth-child(4) { animation-delay: -2.7s; }
+    .hint-pill { max-width: 100%; border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; color: var(--muted); font-size: .78rem; background: var(--soft); animation: hint-float 5.2s ease-in-out infinite; will-change: transform; }
+    .hint-pill:nth-child(2) { animation-delay: -.8s; }
+    .hint-pill:nth-child(3) { animation-delay: -1.6s; }
+    .hint-pill:nth-child(4) { animation-delay: -2.4s; }
+    @keyframes search-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    @keyframes hint-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
     .home-footnote { margin: 30px 0 0; color: var(--muted); font-size: .82rem; }
     .status-line { min-height: 22px; margin: 18px auto 0; color: var(--muted); font-size: .82rem; }
     .results-wrap { width: min(720px, 100%); margin: 23px auto 0; text-align: left; }
@@ -207,9 +211,12 @@
     .drawer-section:nth-of-type(4) { animation-delay: 150ms; }
     .drawer-section:nth-of-type(5) { animation-delay: 200ms; }
     .section-label { display: block; margin: 0 0 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .7rem; font-weight: 800; }
-    .segmented { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 4px; border-radius: 13px; background: var(--soft); }
-    .segmented button { min-height: 40px; border: 0; border-radius: 10px; background: transparent; cursor: pointer; color: var(--muted); font-weight: 650; }
-    .segmented button[aria-pressed="true"] { color: var(--bg); background: var(--ink); }
+    .segmented { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); padding: 4px; gap: 4px; border-radius: 13px; background: var(--soft); overflow: hidden; }
+    .segmented::before { content: ""; position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 12px) / 2); border-radius: 10px; background: var(--ink); transform: translateX(0); transition: transform .28s cubic-bezier(.2,.75,.25,1); }
+    .segmented[data-active="1"]::before { transform: translateX(calc(100% + 4px)); }
+    .segmented button { min-width: 0; min-height: 40px; border: 0; border-radius: 10px; background: transparent; cursor: pointer; color: var(--muted); font-weight: 650; position: relative; transition: color .22s ease, transform .22s ease; }
+    .segmented button[aria-pressed="true"] { color: var(--bg); background: transparent; }
+    .segmented button:active { transform: scale(.97); }
     .drawer-link { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; cursor: pointer; font-weight: 620; }
     .drawer-link:last-child { border-bottom: 0; }
     .drawer-link span:last-child { color: var(--muted); font-size: 1.1rem; }
@@ -256,7 +263,7 @@
       .icon-button { min-width: 39px; height: 39px; }
       .language-button { min-width: 39px; height: 39px; padding: 0 8px; font-size: .78rem; }
       .page-shell { width: calc(100% - 28px); padding-top: calc(var(--header-height) + 23px); }
-      .hero { padding: 42px 0 54px; }
+      .hero { padding: 20px 0 54px; }
       .hero h1 { font-size: clamp(3.1rem, 18vw, 5rem); }
       .search-form { margin-top: 27px; }
       .search-submit { min-width: 44px; padding: 0 12px; }
@@ -336,7 +343,8 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .bot-modal:not([hidden]), .bot-modal:not([hidden]) .bot-modal-card,
-      #mainBotMount [data-panel]:not(.hidden), .result-card { animation: none !important; }
+      #mainBotMount [data-panel]:not(.hidden), .result-card, #homeSearchForm, .hint-pill { animation: none !important; }
+      .segmented::before, .segmented button { transition: none !important; }
     }
   </style>
 
@@ -4114,7 +4122,7 @@ yield|উৎপাদন করা
           loading: "Loading public Markdown profiles…", loaded: count => `${count} ${count === 1 ? "profile" : "profiles"} available`,
           emptyCollection: "No profiles found yet. Add a Markdown file inside the people/ folder to publish the first profile.",
           startTyping: "Start typing to search names, aliases, quotes, and profile details.",
-          noResults: query => `No close matches for “${query}”. Try another spelling or a shorter search.`,
+          noResults: query => `People not found for “${query}”. Try another spelling or a shorter search.`,
           resultsFor: query => `RESULTS FOR “${query}”`, matches: count => `${count} ${count === 1 ? "match" : "matches"}`,
           loadError: "The profile collection could not be loaded. Check your connection and try again.",
           partialError: "Some profiles could not be loaded. Results may be incomplete.",
@@ -4157,7 +4165,7 @@ yield|উৎপাদন করা
           loading: "পাবলিক Markdown প্রোফাইল লোড হচ্ছে…", loaded: count => `${count}টি প্রোফাইল পাওয়া গেছে`,
           emptyCollection: "এখনো কোনো প্রোফাইল নেই। প্রথম প্রোফাইল প্রকাশ করতে people/ ফোল্ডারে একটি Markdown ফাইল যোগ করুন।",
           startTyping: "নাম, বিকল্প নাম, উক্তি ও প্রোফাইলের তথ্য দিয়ে খোঁজা শুরু করুন।",
-          noResults: query => `“${query}”–এর কাছাকাছি কোনো ফল পাওয়া যায়নি। বানান বা ছোট কোনো শব্দ দিয়ে চেষ্টা করুন।`,
+          noResults: query => `“${query}”–এর জন্য কোনো ব্যক্তি পাওয়া যায়নি। বানান বা ছোট কোনো শব্দ দিয়ে চেষ্টা করুন।`,
           resultsFor: query => `“${query}”–এর অনুসন্ধান ফলাফল`, matches: count => `${count}টি ফলাফল`,
           loadError: "প্রোফাইল লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
           partialError: "কিছু প্রোফাইল লোড হয়নি। ফলাফল অসম্পূর্ণ হতে পারে।",
@@ -4193,10 +4201,18 @@ yield|উৎপাদন করা
         language: localStorage.getItem("identity-language") === "bn" ? "bn" : "en",
         theme: localStorage.getItem("identity-theme") === "light" ? "light" : "dark",
         profiles: [], view: "home", currentProfile: null, contactMode: null,
-        loaded: false, loadingError: false, searchTimer: { home: null, sheet: null },
-        searchSeq: { home: 0, sheet: 0 }, resultViews: { home: null, sheet: null }, lastSearchedQuery: ""
+        loaded: false, collectionReady: false, loadingError: false, searchTimer: { home: null, sheet: null },
+        searchSeq: { home: 0, sheet: 0 }, resultViews: { home: null, sheet: null },
+        animatedResultPaths: { home: new Set(), sheet: new Set() }, lastSearchedQuery: ""
       };
       const t = key => translations[state.language][key];
+
+      function syncSegmentedIndicators() {
+        const themeGroup = $("#darkThemeButton").closest(".segmented");
+        const languageGroup = $("#englishButton").closest(".segmented");
+        if (themeGroup) themeGroup.dataset.active = state.theme === "light" ? "1" : "0";
+        if (languageGroup) languageGroup.dataset.active = state.language === "bn" ? "1" : "0";
+      }
 
       function applyTheme(theme) {
         state.theme = theme === "light" ? "light" : "dark";
@@ -4209,6 +4225,7 @@ yield|উৎপাদন করা
         $("#darkThemeButton").setAttribute("aria-pressed", String(state.theme === "dark"));
         $("#lightThemeButton").setAttribute("aria-pressed", String(state.theme === "light"));
         document.querySelector('meta[name="theme-color"]').content = state.theme === "dark" ? "#0d0f12" : "#f3f5f7";
+        syncSegmentedIndicators();
       }
 
       function applyLanguage(language) {
@@ -4228,6 +4245,7 @@ yield|উৎপাদন করা
         $("#headerLanguageShort").textContent = state.language === "en" ? "EN" : "বাংলা";
         $("#englishButton").setAttribute("aria-pressed", String(state.language === "en"));
         $("#banglaButton").setAttribute("aria-pressed", String(state.language === "bn"));
+        syncSegmentedIndicators();
         document.querySelectorAll("[data-language]").forEach(btn => btn.setAttribute("aria-checked", String(btn.dataset.language === state.language)));
         $("#headerSearchButton").setAttribute("aria-label", state.language === "en" ? "Open search" : "অনুসন্ধান খুলুন");
         $("#headerLanguageButton").setAttribute("aria-label", state.language === "en" ? "Choose language" : "ভাষা নির্বাচন করুন");
@@ -4300,13 +4318,33 @@ yield|উৎপাদন করা
         const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
         if (!match) return { meta: {}, body: text };
         const meta = {};
+        let activeListKey = "";
+        const cleanValue = value => {
+          const v = String(value || "").trim();
+          if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) return v.slice(1, -1);
+          return v;
+        };
         match[1].split(/\r?\n/).forEach(line => {
-          const colon = line.indexOf(":"); if (colon < 1) return;
-          const key = line.slice(0, colon).trim().toLowerCase().replace(/[^a-z0-9_]/g, "_");
-          let value = line.slice(colon + 1).trim();
-          if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
-          if (value.startsWith("[") && value.endsWith("]")) value = value.slice(1, -1).split(",").map(s => s.trim().replace(/^['"]|['"]$/g, ""));
-          meta[key] = value;
+          const listItem = line.match(/^\s+-\s+(.+)$/);
+          if (listItem && activeListKey) {
+            if (!Array.isArray(meta[activeListKey])) meta[activeListKey] = [];
+            meta[activeListKey].push(cleanValue(listItem[1]));
+            return;
+          }
+          const entry = line.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
+          if (!entry) { if (line.trim() && !/^\s/.test(line)) activeListKey = ""; return; }
+          const key = entry[1].trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
+          const rawValue = entry[2].trim();
+          if (!rawValue) {
+            meta[key] = [];
+            activeListKey = key;
+          } else if (rawValue.startsWith("[") && rawValue.endsWith("]")) {
+            meta[key] = rawValue.slice(1, -1).split(",").map(cleanValue).filter(Boolean);
+            activeListKey = "";
+          } else {
+            meta[key] = cleanValue(rawValue);
+            activeListKey = "";
+          }
         });
         return { meta, body: match[2] || "" };
       }
@@ -4561,110 +4599,163 @@ yield|উৎপাদন করা
         }
       }
 
+      async function requestWithRetry(url, attempts = 3) {
+        let lastError = null;
+        for (let attempt = 0; attempt < attempts; attempt++) {
+          let timer = null;
+          try {
+            const controller = new AbortController();
+            timer = setTimeout(() => controller.abort(), 15000);
+            const response = await fetch(url, {
+              signal: controller.signal,
+              headers: { Accept: "application/json, text/plain, */*" },
+              cache: "default"
+            });
+            if (response.ok) return response;
+            const transient = response.status === 408 || response.status === 429 || response.status >= 500 ||
+              (response.status === 403 && /rate limit|secondary rate/i.test(await response.clone().text().catch(() => "")));
+            if (!transient) throw new Error(`Request failed (${response.status}) for ${url}`);
+            lastError = new Error(`Temporary HTTP ${response.status}`);
+          } catch (error) {
+            lastError = error;
+          } finally {
+            if (timer) clearTimeout(timer);
+          }
+          if (attempt + 1 < attempts) {
+            await new Promise(resolve => setTimeout(resolve, Math.min(700 * (2 ** attempt), 4000)));
+          }
+        }
+        throw lastError || new Error(`Could not request ${url}`);
+      }
+
+      function collectMarkdownPaths(data) {
+        const paths = [];
+        const walk = (items, prefix = "") => {
+          if (!Array.isArray(items)) return;
+          items.forEach(item => {
+            if (!item || typeof item !== "object") return;
+            const rawName = String(item.name || item.path || "").replace(/^\/+/, "");
+            const path = rawName.includes("/") || !prefix ? rawName : `${prefix}/${rawName}`;
+            if (Array.isArray(item.files)) {
+              walk(item.files, path);
+            } else if (/^people\/.+\.md$/i.test(path) &&
+                       !/(^|\/)(readme|template|index)\.md$/i.test(path)) {
+              paths.push(path);
+            }
+          });
+        };
+        walk(data?.files || data?.tree || []);
+        return [...new Set(paths)].sort((a, b) => a.localeCompare(b));
+      }
+
+      async function discoverProfilePaths() {
+        const metadataUrl = `https://data.jsdelivr.com/v1/packages/gh/${OWNER}/${REPO}@${BRANCH}?structure=flat`;
+        try {
+          const response = await requestWithRetry(metadataUrl, 3);
+          const metadata = await response.json();
+          const paths = collectMarkdownPaths(metadata);
+          if (Array.isArray(metadata.files) && paths.length >= 0) return paths;
+          throw new Error("Unexpected jsDelivr repository listing");
+        } catch (cdnError) {
+          console.warn("jsDelivr repository listing unavailable; using GitHub API fallback.", cdnError);
+        }
+
+        const response = await requestWithRetry(API_TREE, 3);
+        const treeData = await response.json();
+        if (!Array.isArray(treeData.tree)) throw new Error("Unexpected GitHub repository tree response");
+        return treeData.tree
+          .filter(item => item.type === "blob" &&
+            /^people\/.+\.md$/i.test(item.path) &&
+            !/(^|\/)(readme|template|index)\.md$/i.test(item.path))
+          .map(item => item.path)
+          .sort((a, b) => a.localeCompare(b));
+      }
+
+      async function fetchProfileMarkdown(path) {
+        const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+        const urls = [
+          `https://cdn.jsdelivr.net/gh/${OWNER}/${REPO}@${BRANCH}/${encodedPath}`,
+          `${RAW_ROOT}${encodedPath}`
+        ];
+        let lastError = null;
+        for (const url of urls) {
+          try {
+            const response = await requestWithRetry(url, 3);
+            return await response.text();
+          } catch (error) {
+            lastError = error;
+            console.warn(`Profile source failed (${url}); trying the next source.`, error);
+          }
+        }
+        throw lastError || new Error(`Could not load ${path}`);
+      }
+
       async function loadProfiles() {
         const status = $("#databaseStatus");
         status.textContent = t("loading");
         state.loadingError = false;
-
-        // Retry repository discovery on network errors, rate limits, and GitHub server errors.
-        let treeData;
-        let attempt = 0;
-        while (!treeData) {
-          try {
-            const response = await fetch(API_TREE, {
-              headers: { Accept: "application/vnd.github+json" },
-              cache: "no-store"
-            });
-            if (!response.ok) {
-              const message = await response.clone().text().catch(() => "");
-              const rateLimited = response.status === 429 ||
-                (response.status === 403 && (response.headers.get("x-ratelimit-remaining") === "0" || /rate limit|secondary rate/i.test(message)));
-              if (!rateLimited && response.status < 500 && response.status !== 408) {
-                throw new Error(`GitHub returned ${response.status}: ${message.slice(0, 180)}`);
-              }
-              const delay = retryWait(response, attempt++);
-              console.warn(`GitHub repository list returned ${response.status}; retrying in ${delay}ms.`);
-              await new Promise(resolve => setTimeout(resolve, delay));
-              continue;
-            }
-            const parsedTree = await response.json();
-            if (!Array.isArray(parsedTree.tree)) throw new Error("Unexpected repository tree response");
-            treeData = parsedTree;
-          } catch (error) {
-            if (/^GitHub returned 4(?!08)/.test(error.message || "")) throw error;
-            const delay = retryWait(null, attempt++);
-            console.warn(`Could not load the GitHub repository list; retrying in ${delay}ms.`, error);
-            status.textContent = state.language === "bn"
-              ? "প্রোফাইল তালিকা পাওয়া যাচ্ছে না · আবার চেষ্টা করা হচ্ছে…"
-              : "Could not reach the profile list · retrying…";
-            await new Promise(resolve => setTimeout(resolve, delay));
-          }
-        }
-
-        const files = treeData.tree.filter(item => item.type === "blob" &&
-          /^people\/.+\.md$/i.test(item.path) &&
-          !/(^|\/)(readme|template|index)\.md$/i.test(item.path));
-
+        state.collectionReady = false;
+        state.loaded = false;
         state.profiles = [];
-        state.loaded = true;
-        if (!files.length) {
-          status.textContent = t("loaded")(0);
-          renderSearchInto($("#homeSearchInput").value, "home");
+
+        let files;
+        try {
+          files = await discoverProfilePaths();
+        } catch (error) {
+          console.error("Could not discover Markdown profiles from the repository:", error);
+          state.loadingError = true;
+          status.textContent = t("loadError");
+          refreshProfileViews();
           return;
         }
 
-        // Independent workers prevent one unavailable Markdown file from blocking every other profile.
+        state.loaded = true;
+        if (!files.length) {
+          state.collectionReady = true;
+          status.textContent = t("loaded")(0);
+          refreshProfileViews();
+          return;
+        }
+
         let nextFile = 0;
         let completed = 0;
         let permanentlyFailed = 0;
+        const updateStatus = () => {
+          if (completed < files.length) {
+            status.textContent = state.language === "bn"
+              ? `${completed}টির মধ্যে ${files.length}টি প্রোফাইল লোড হচ্ছে…`
+              : `Loading profiles… ${completed} of ${files.length}`;
+          } else if (permanentlyFailed) {
+            status.textContent = `${t("loaded")(state.profiles.length)} · ${t("partialError")}`;
+          } else {
+            status.textContent = t("loaded")(state.profiles.length);
+          }
+        };
+
         const worker = async () => {
           while (nextFile < files.length) {
-            const file = files[nextFile++];
-            const url = RAW_ROOT + file.path.split("/").map(encodeURIComponent).join("/");
-            let fileAttempt = 0;
-            while (true) {
-              try {
-                const response = await fetch(url, { cache: "no-store" });
-                if (!response.ok) {
-                  const message = await response.clone().text().catch(() => "");
-                  const rateLimited = response.status === 429 ||
-                    (response.status === 403 && (response.headers.get("x-ratelimit-remaining") === "0" || /rate limit|secondary rate/i.test(message)));
-                  const transient = rateLimited || response.status >= 500 || response.status === 408;
-                  if (!transient) {
-                    console.error(`Skipping unavailable profile ${file.path}: HTTP ${response.status}`);
-                    permanentlyFailed++;
-                    completed++;
-                    updateProfileLoadingStatus(completed - permanentlyFailed, files.length, permanentlyFailed);
-                    break;
-                  }
-                  const delay = retryWait(response, fileAttempt++);
-                  console.warn(`Retrying ${file.path} after HTTP ${response.status} in ${delay}ms.`);
-                  await new Promise(resolve => setTimeout(resolve, delay));
-                  continue;
-                }
-
-                const profile = profileFromMarkdown(file.path, await response.text());
-                if (!profile) throw new Error("The Markdown file did not produce a profile");
-                state.profiles.push(profile);
-                completed++;
-                updateProfileLoadingStatus(completed - permanentlyFailed, files.length, permanentlyFailed);
-                refreshProfileViews();
-                break;
-              } catch (error) {
-                const delay = retryWait(null, fileAttempt++);
-                console.warn(`Could not load ${file.path}; retrying in ${delay}ms.`, error);
-                await new Promise(resolve => setTimeout(resolve, delay));
-              }
+            const path = files[nextFile++];
+            try {
+              const markdown = await fetchProfileMarkdown(path);
+              const profile = profileFromMarkdown(path, markdown);
+              if (!profile || !profile.nameEn) throw new Error("Markdown profile has no usable name");
+              state.profiles.push(profile);
+            } catch (error) {
+              permanentlyFailed++;
+              console.error(`Could not load profile ${path}:`, error);
+            } finally {
+              completed++;
+              updateStatus();
+              refreshProfileViews();
             }
           }
         };
 
-        updateProfileLoadingStatus(0, files.length);
-        Promise.all(Array.from({ length: Math.min(6, files.length) }, () => worker())).then(() => {
-          updateProfileLoadingStatus(files.length - permanentlyFailed, files.length, permanentlyFailed);
-          state.loadingError = permanentlyFailed > 0;
-          refreshProfileViews();
-        }).catch(error => console.error("Profile loading workers stopped unexpectedly:", error));
+        await Promise.all(Array.from({ length: Math.min(5, files.length) }, () => worker()));
+        state.collectionReady = permanentlyFailed === 0;
+        state.loadingError = permanentlyFailed > 0;
+        updateStatus();
+        refreshProfileViews();
       }
 
       function profileDisplayName(profile) {
@@ -4673,9 +4764,12 @@ yield|উৎপাদন করা
       }
 
       const RESULTS_PAGE_SIZE = 15;
-      function makeResultCard(profile) {
+      function makeResultCard(profile, target) {
         const card = document.createElement("button");
         card.type = "button"; card.className = "result-card"; card.dataset.profilePath = profile.path;
+        const seenPaths = state.animatedResultPaths[target];
+        if (seenPaths.has(profile.path)) card.style.animation = "none";
+        else seenPaths.add(profile.path);
         card.style.setProperty("--result-delay", `${Math.min(document.querySelectorAll(".result-card").length % RESULTS_PAGE_SIZE, 8) * 24}ms`);
         const imageUrl = profile.image ? resolvePageAsset(profile.image, profile.path) : "";
         if (imageUrl) {
@@ -4708,7 +4802,7 @@ yield|উৎপাদন করা
         if (view.observer) { view.observer.disconnect(); view.observer = null; }
         const fragment = document.createDocumentFragment();
         const batch = view.matches.slice(view.rendered, view.rendered + RESULTS_PAGE_SIZE);
-        batch.forEach(match => fragment.append(makeResultCard(match.profile)));
+        batch.forEach(match => fragment.append(makeResultCard(match.profile, target)));
         view.list.append(fragment);
         requestPreviewTranslations(batch.map(match => match.profile), target, view.query, view.sequence);
         view.rendered += batch.length;
@@ -4799,7 +4893,7 @@ yield|উৎপাদন করা
         container.innerHTML = "";
         state.resultViews[target] = null;
         if (!query.trim()) {
-          if (state.loaded && state.profiles.length === 0) container.innerHTML = `<div class="empty-state">${escapeHtml(t("emptyCollection"))}</div>`;
+          if (state.collectionReady && state.profiles.length === 0) container.innerHTML = `<div class="empty-state">${escapeHtml(t("emptyCollection"))}</div>`;
           return;
         }
         const heading = document.createElement("div"); heading.className = "results-heading";
@@ -4807,7 +4901,9 @@ yield|উৎপাদন করা
         const right = document.createElement("span"); right.textContent = t("matches")(matches.length);
         heading.append(left, right); container.append(heading);
         if (!matches.length) {
-          const empty = document.createElement("div"); empty.className = "empty-state"; empty.textContent = t("noResults")(query); container.append(empty); return;
+          const empty = document.createElement("div"); empty.className = "empty-state";
+          empty.textContent = state.collectionReady ? t("noResults")(query) : (state.loadingError ? t("loadError") : t("loading"));
+          container.append(empty); return;
         }
         const list = document.createElement("div"); list.className = "results-list"; container.append(list);
         state.resultViews[target] = { matches, rendered: 0, list, observer: null, sentinel: null, query, sequence };
