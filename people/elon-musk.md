@@ -1,23 +1,15 @@
-
+---
 name: "Elon Musk"
 name_en: "Elon Musk"
 nickname: "Elon"
 aliases:
-
-"Elon Reeve Musk"
-
-"Musk"
-
+  - "Elon Reeve Musk"
+  - "Musk"
 alternative_names:
-
-"Elon Reeve Musk"
-
+  - "Elon Reeve Musk"
 summary: "Elon Reeve Musk is a South African-born American entrepreneur known for leading companies in electric vehicles, spaceflight, artificial intelligence, and related technologies."
-
 description: "Elon Musk is an entrepreneur and business executive whose work spans electric vehicles, commercial spaceflight, satellite internet, artificial intelligence, brain-computer interfaces, and infrastructure technology."
-
 short_bio: "Elon Reeve Musk was born on June 28, 1971, in Pretoria, South Africa. He later became a Canadian and American citizen. He is known for founding and leading several technology companies, including SpaceX, and for his leadership at Tesla."
-
 date_of_birth: "June 28, 1971"
 date_of_death: ""
 nationality: "South African-born American"
@@ -27,12 +19,9 @@ famous_line: ""
 quote: ""
 image: "https://alian69.github.io/identity/assets/people/elon-musk.jpg"
 images:
-
-"https://alian69.github.io/identity/assets/people/elon-musk.jpg"
-
-"https://alian69.github.io/identity/assets/people/elon-musk2.jpg"
-
-""
+  - "https://alian69.github.io/identity/assets/people/elon-musk.jpg"
+  - "https://alian69.github.io/identity/assets/people/elon-musk2.jpg"
+---
 
 Introduction
 
@@ -71,17 +60,17 @@ Other ventures associated with Musk include:
 
 Achievements
 
-1. Co-founded Zip2
+1. **Co-founded Zip2**
 
-Co-founded the online city-guide software company Zip2, which was acquired by Compaq in 1999.
+   Co-founded the online city-guide software company Zip2, which was acquired by Compaq in 1999.
 
-2. Founded SpaceX
+2. **Founded SpaceX**
 
-Founded SpaceX in 2002, establishing a company focused on rockets, spacecraft, and commercial spaceflight.
+   Founded SpaceX in 2002, establishing a company focused on rockets, spacecraft, and commercial spaceflight.
 
-3. Led Tesla
+3. **Led Tesla**
 
-Joined Tesla's leadership early and has served as its Chief Executive Officer since October 2008.
+   Joined Tesla's leadership early and has served as its Chief Executive Officer since October 2008.
 
 Personal Life
 
@@ -91,34 +80,26 @@ He studied in Canada and the United States before developing his career as an en
 
 Interesting Facts
 
-1. Multiple technology industries
+1. **Multiple technology industries**
 
-His business ventures are associated with electric vehicles, spaceflight, artificial intelligence, satellite internet, and brain-computer interfaces.
+   His business ventures are associated with electric vehicles, spaceflight, artificial intelligence, satellite internet, and brain-computer interfaces.
 
-2. Educational background
+2. **Educational background**
 
-He holds degrees in Physics and Business from the University of Pennsylvania.
+   He holds degrees in Physics and Business from the University of Pennsylvania.
 
-3. Multiple major companies
+3. **Multiple major companies**
 
-He has been involved in companies such as Tesla, SpaceX, PayPal, Neuralink, xAI, and The Boring Company.
+   He has been involved in companies such as Tesla, SpaceX, PayPal, Neuralink, xAI, and The Boring Company.
 
 Images
 
-"Elon Musk" (https://alian69.github.io/identity/assets/people/elon-musk.jpg)
+![Elon Musk](https://alian69.github.io/identity/assets/people/elon-musk.jpg)
 
-"Elon Musk" (https://alian69.github.io/identity/assets/people/elon-musk2.jpg)
+![Elon Musk](https://alian69.github.io/identity/assets/people/elon-musk2.jpg)
 
 Sources
 
-1. Tesla 2026 Proxy Statement — Director biography and company roles
-
-https://www.sec.gov/Archives/edgar/data/1318605/000110465926116718/tm2626016d2_ars.pdf
-
-2. Biography.com — Elon Musk biography
-
-https://www.biography.com/business-leaders/elon-musk
-
-3. Tesla Investor Relations — Elon Musk
-
-https://ir.tesla.com/corporate/elon-musk
+1. [Tesla 2026 Proxy Statement — Director biography and company roles](https://www.sec.gov/Archives/edgar/data/1318605/000110465926116718/tm2626016d2_ars.pdf)
+2. [Biography.com — Elon Musk biography](https://www.biography.com/business-leaders/elon-musk)
+3. [Tesla Investor Relations — Elon Musk](https://ir.tesla.com/corporate/elon-musk)
