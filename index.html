@@ -155,7 +155,7 @@
     .identity-view, .legal-view { animation: none; }
     .back-button { display: inline-flex; align-items: center; gap: 9px; padding: 9px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; font-size: .85rem; margin-bottom: 25px; }
     .profile-hero { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 28px; min-width: 0; align-items: center; padding: 23px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-    .profile-image { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 17px; background: var(--soft); }
+    .profile-image { display: block; width: 100%; aspect-ratio: 1 / 1; height: auto; object-fit: cover; border-radius: 17px; background: var(--soft); }
     .profile-image-placeholder { display: grid; place-items: center; font-size: 3rem; font-weight: 800; color: var(--muted); }
     .profile-kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .14em; font-size: .73rem; font-weight: 750; }
     .profile-title { margin: 8px 0 9px; font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.05; letter-spacing: -.065em; overflow-wrap: anywhere; }
@@ -177,7 +177,32 @@
     .markdown-content blockquote { margin: 18px 0; padding: 3px 0 3px 17px; border-left: 2px solid var(--line); color: var(--muted); }
     .markdown-content ul, .markdown-content ol { padding-left: 1.35rem; }
     .markdown-content li { margin: 6px 0; }
-    .markdown-content img { display: block; max-width: min(100%, 560px); max-height: 560px; object-fit: contain; border-radius: 16px; margin: 18px auto; background: var(--surface); }
+    .markdown-content .markdown-image {
+      display: block; width: min(100%, 560px); aspect-ratio: 1 / 1; margin: 18px auto;
+      overflow: hidden; border-radius: 16px; background: var(--surface);
+    }
+    .markdown-content .markdown-image img {
+      display: block; width: 100%; height: 100%; max-width: none; max-height: none;
+      object-fit: cover; border-radius: 0; margin: 0; background: transparent;
+    }
+    .metadata-image-gallery { margin-top: 28px; }
+    .metadata-image-gallery h2 { line-height: 1.2; letter-spacing: -.035em; margin: 1.7em 0 .65em; font-size: 1.45rem; border-bottom: 1px solid var(--line); padding-bottom: 9px; }
+    .image-carousel-track {
+      display: flex; gap: 12px; width: 100%; max-width: 100%; overflow-x: auto; overflow-y: hidden;
+      padding: 2px 2px 14px; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+      overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+      scrollbar-color: var(--muted) transparent;
+    }
+    .image-carousel-track > .markdown-image {
+      flex: 0 0 min(100%, 560px); width: min(100%, 560px); max-width: 100%; aspect-ratio: 1 / 1;
+      margin: 0; scroll-snap-align: start; scroll-snap-stop: always;
+    }
+    .metadata-image-gallery .image-carousel-track > .markdown-image { width: min(100%, 560px); }
+    .image-carousel-track::-webkit-scrollbar { height: 5px; }
+    .image-carousel-track::-webkit-scrollbar-thumb { background: var(--line); border-radius: 99px; }
+    @media (max-width: 640px) {
+      .image-carousel-track > .markdown-image { flex-basis: 100%; width: 100%; }
+    }
     .markdown-content code { border-radius: 6px; padding: 2px 5px; background: var(--soft); font-size: .9em; }
     .markdown-content pre { padding: 15px; overflow: auto; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
     .markdown-content table { width: 100%; border-collapse: collapse; margin: 18px 0; display: block; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
@@ -4312,68 +4337,207 @@ yield|উৎপাদন করা
         if (Array.isArray(value)) return value.map(safeText).filter(Boolean);
         return safeText(value).split(/[;,|]/).map(s => s.trim()).filter(Boolean);
       }
+      const REQUIRED_PROFILE_FIELDS = [
+        "name", "name_en", "nickname", "aliases", "alternative_names", "summary", "description",
+        "short_bio", "date_of_birth", "date_of_death", "nationality", "occupation", "profession",
+        "famous_line", "quote", "image", "images"
+      ];
+      const REQUIRED_PROFILE_SECTIONS = [
+        "Introduction", "Early Life", "Education", "Career", "Achievements",
+        "Personal Life", "Interesting Facts", "Images", "Sources"
+      ];
+      const PROFILE_LIST_FIELDS = new Set(["aliases", "alternative_names", "images"]);
+
+      function parseMetadataScalar(value) {
+        const raw = String(value ?? "").trim().replace(/,$/, "").trim();
+        if (raw.length >= 2 && raw[0] === '"' && raw[raw.length - 1] === '"') {
+          return raw.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+        }
+        if (raw.length >= 2 && raw[0] === "'" && raw[raw.length - 1] === "'") {
+          return raw.slice(1, -1).replace(/''/g, "'");
+        }
+        return raw;
+      }
+
+      function parseFlowList(value) {
+        const inner = String(value).trim().slice(1, -1);
+        const items = [];
+        let current = "", quote = "", escaped = false;
+        for (const char of inner) {
+          if (escaped) { current += char; escaped = false; continue; }
+          if (char === "\\" && quote === '"') { current += char; escaped = true; continue; }
+          if ((char === '"' || char === "'") && (!quote || quote === char)) { quote = quote ? "" : char; current += char; continue; }
+          if (char === "," && !quote) { if (current.trim()) items.push(parseMetadataScalar(current)); current = ""; continue; }
+          current += char;
+        }
+        if (current.trim()) items.push(parseMetadataScalar(current));
+        return items;
+      }
+
+      function findMetadataEntries(line) {
+        const entries = [];
+        let quote = "", escaped = false;
+        for (let i = 0; i < line.length; i++) {
+          const char = line[i];
+          if (quote) {
+            if (escaped) { escaped = false; continue; }
+            if (char === "\\" && quote === '"') { escaped = true; continue; }
+            if (char === quote) quote = "";
+            continue;
+          }
+          if (char === '"' || char === "'") { quote = char; continue; }
+          if (i !== 0 && !/\s/.test(line[i - 1])) continue;
+          const match = line.slice(i).match(/^([A-Za-z0-9_-]+)\s*:/);
+          if (match) {
+            entries.push({ start: i, key: match[1].toLowerCase(), valueStart: i + match[0].length });
+            i += match[0].length - 1;
+          }
+        }
+        return entries;
+      }
+
       function parseFrontMatter(markdown) {
         const text = String(markdown || "").replace(/^\uFEFF/, "");
-        if (!text.startsWith("---\n") && !text.startsWith("---\r\n")) return { meta: {}, body: text };
-        const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
-        if (!match) return { meta: {}, body: text };
+        const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/);
+        if (!match) return { meta: {}, body: text, hasFrontMatter: false };
+
         const meta = {};
         let activeListKey = "";
-        const cleanValue = value => {
-          const v = String(value || "").trim();
-          if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) return v.slice(1, -1);
-          return v;
-        };
-        match[1].split(/\r?\n/).forEach(line => {
-          const listItem = line.match(/^\s+-\s+(.+)$/);
-          if (listItem && activeListKey) {
-            if (!Array.isArray(meta[activeListKey])) meta[activeListKey] = [];
-            meta[activeListKey].push(cleanValue(listItem[1]));
-            return;
+        const lines = match[1].split(/\r?\n/);
+        for (const line of lines) {
+          const entries = findMetadataEntries(line);
+          if (entries.length) {
+            entries.forEach((entry, index) => {
+              const end = entries[index + 1]?.start ?? line.length;
+              const rawValue = line.slice(entry.valueStart, end).trim();
+              const key = entry.key;
+              if (!rawValue && PROFILE_LIST_FIELDS.has(key)) {
+                if (!Array.isArray(meta[key])) meta[key] = [];
+                activeListKey = key;
+              } else if (rawValue.startsWith("[") && rawValue.endsWith("]")) {
+                meta[key] = parseFlowList(rawValue);
+                activeListKey = "";
+              } else {
+                meta[key] = parseMetadataScalar(rawValue);
+                activeListKey = "";
+              }
+            });
+            continue;
           }
-          const entry = line.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
-          if (!entry) { if (line.trim() && !/^\s/.test(line)) activeListKey = ""; return; }
-          const key = entry[1].trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
-          const rawValue = entry[2].trim();
-          if (!rawValue) {
-            meta[key] = [];
-            activeListKey = key;
-          } else if (rawValue.startsWith("[") && rawValue.endsWith("]")) {
-            meta[key] = rawValue.slice(1, -1).split(",").map(cleanValue).filter(Boolean);
-            activeListKey = "";
+
+          if (!activeListKey || !line.trim()) continue;
+          const trimmed = line.trim();
+          const bullet = trimmed.match(/^[-*+]\s*(.+)$/);
+          const standaloneValue = trimmed.match(/^(?:"(?:\\.|[^"])*"|'(?:[^']|'')*')\s*,?$/);
+          if (bullet) {
+            meta[activeListKey].push(parseMetadataScalar(bullet[1]));
+          } else if (standaloneValue) {
+            meta[activeListKey].push(parseMetadataScalar(trimmed));
           } else {
-            meta[key] = cleanValue(rawValue);
             activeListKey = "";
           }
-        });
-        return { meta, body: match[2] || "" };
+        }
+        return { meta, body: match[2] || "", hasFrontMatter: true };
       }
+
+      function canonicalProfileSection(line) {
+        const match = String(line || "").trim().match(/^(?:#{1,6}\s*)?(Introduction|Early Life|Education|Career|Achievements|Personal Life|Interesting Facts|Images|Sources)\s*:?[ \t]*$/i);
+        if (!match) return "";
+        return REQUIRED_PROFILE_SECTIONS.find(section => section.toLowerCase() === match[1].toLowerCase()) || "";
+      }
+
+      function inspectProfileSections(body) {
+        const sections = Object.create(null);
+        const order = [];
+        let active = "";
+        for (const line of String(body || "").replace(/\r/g, "").split("\n")) {
+          const heading = canonicalProfileSection(line);
+          if (heading) {
+            if (Object.prototype.hasOwnProperty.call(sections, heading)) return { valid: false, sections };
+            sections[heading] = [];
+            order.push(heading);
+            active = heading;
+          } else if (active) {
+            sections[active].push(line);
+          }
+        }
+        if (order.length !== REQUIRED_PROFILE_SECTIONS.length ||
+            order.some((section, index) => section !== REQUIRED_PROFILE_SECTIONS[index])) {
+          return { valid: false, sections };
+        }
+
+        const hasRealContent = value => {
+          const lines = String(value || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+          const useful = lines.filter(line => {
+            if (/^write\b.*\bhere\.?$/i.test(line)) return false;
+            if (/^(?:achievement|fact|source|image)\s*\d+\s*$/i.test(line)) return false;
+            if (/^[\uFFFC\u200B\u200C\u200D\uFEFF\s]*$/.test(line)) return false;
+            return true;
+          }).join(" ")
+            .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+            .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+            .replace(/[`*_>#~|]/g, " ")
+            .replace(/<[^>]*>/g, " ")
+            .trim();
+          return /[\p{L}\p{N}]/u.test(useful);
+        };
+
+        const requiredContent = REQUIRED_PROFILE_SECTIONS.filter(section => section !== "Images");
+        if (requiredContent.some(section => !hasRealContent((sections[section] || []).join("\n")))) {
+          return { valid: false, sections };
+        }
+        return { valid: true, sections };
+      }
+
+      function normalizeTemplateHeadings(body) {
+        return String(body || "").replace(/\r/g, "").split("\n").map(line => {
+          const heading = canonicalProfileSection(line);
+          return heading ? `## ${heading}` : line;
+        }).join("\n");
+      }
+
+      function extractImageReference(value) {
+        let raw = safeText(value);
+        const markdownImage = raw.match(/^!?\[[^\]]*\]\((.+)\)$/);
+        if (markdownImage) raw = markdownImage[1].trim();
+        return raw.replace(/^<|>$/g, "").trim();
+      }
+
       function profileFromMarkdown(path, markdown) {
-        const { meta, body } = parseFrontMatter(markdown);
-        const fileName = path.split("/").pop().replace(/\.md$/i, "").replace(/[-_]+/g, " ");
-        // Ignore Bangla/localized front-matter: people/ Markdown is the English source of truth.
+        const parsed = parseFrontMatter(markdown);
+        if (!parsed.hasFrontMatter) return null;
+        const { meta } = parsed;
+        const rawBody = parsed.body;
+        if (!REQUIRED_PROFILE_FIELDS.every(key => Object.prototype.hasOwnProperty.call(meta, key))) return null;
+        const sectionCheck = inspectProfileSections(rawBody);
+        if (!sectionCheck.valid) return null;
+
+        // English Markdown is the source of truth; BhasaBot creates Bangla display text.
         for (const key of Object.keys(meta)) {
           if (/(^bn_|_bn$|bangla|bengali)/i.test(key)) delete meta[key];
         }
-        const nameEn = safeText(meta.name_en || meta.name || fileName);
-        const aliases = [...splitList(meta.aliases), ...splitList(meta.alternative_names), ...splitList(meta.alternate_names)];
+        const nameEn = safeText(meta.name_en);
+        if (!nameEn || /^write\b.*\bhere\.?$/i.test(nameEn)) return null;
+
+        const aliases = [...splitList(meta.aliases), ...splitList(meta.alternative_names)];
         const nickname = safeText(meta.nickname);
-        const imageMeta = safeText(meta.image || meta.image_url || splitList(meta.images)[0] || "");
-        const firstMarkdownImage = body.match(/!\[[^\]]*\]\(([^)]+)\)/);
-        const image = imageMeta || (firstMarkdownImage ? firstMarkdownImage[1].trim() : "");
+        const imageList = splitList(meta.images).map(extractImageReference).filter(Boolean);
+        const body = normalizeTemplateHeadings(rawBody);
+        const bodyImageMatch = body.match(/!\[[^\]]*\]\(([^)]+)\)/);
+        const image = extractImageReference(meta.image) || imageList[0] || (bodyImageMatch ? bodyImageMatch[1].trim() : "");
         const summary = safeText(meta.summary || meta.description || meta.short_bio);
         const searchable = [path, ...Object.values(meta).flatMap(v => Array.isArray(v) ? v : [v]), body].join(" ");
         return {
           path, nameEn, nameBn: "", localized: null, previewBn: null, previewPromise: null, translationPromise: null,
           aliases: [...new Set([...aliases, ...(nickname ? [nickname] : [])])], nickname,
-          image, summary, body, meta, searchable, searchNormalized: normalize(searchable),
+          image, images: [...new Set(imageList)], summary, body, meta, searchable, searchNormalized: normalize(searchable),
           nameNormalized: normalize(nameEn), aliasNormalized: normalize(aliases.join(" ")),
           pathNormalized: normalize(path.replace(/\.md$/i, "").replace(/[\/_-]/g, " ")),
           nameTokens: normalize(nameEn).split(" ").filter(Boolean),
           aliasTokens: normalize(aliases.join(" ")).split(" ").filter(Boolean),
           pathTokens: normalize(path.replace(/\.md$/i, "").replace(/[\/_-]/g, " ")).split(" ").filter(Boolean),
-          birth: safeText(meta.date_of_birth || meta.birth_date || meta.born),
-          death: safeText(meta.date_of_death || meta.death_date || meta.died),
+          birth: safeText(meta.date_of_birth),
+          death: safeText(meta.date_of_death),
           nationality: safeText(meta.nationality), occupation: safeText(meta.occupation || meta.profession),
           famousLine: safeText(meta.famous_line || meta.quote)
         };
@@ -4473,7 +4637,7 @@ yield|উৎপাদন করা
         let text = escapeHtml(markdown);
         text = text.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) => {
           const safeUrl = resolvePageAsset(decodeEntities(url.trim()), filePath);
-          return safeUrl ? `<img src="${escapeHtml(safeUrl)}" alt="${alt}" loading="lazy">` : escapeHtml(alt);
+          return safeUrl ? `<span class="markdown-image"><img src="${escapeHtml(safeUrl)}" alt="${escapeHtml(decodeEntities(alt))}" loading="lazy" decoding="async"></span>` : "";
         });
         text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => {
           const target = decodeEntities(url.trim());
@@ -4612,17 +4776,23 @@ yield|উৎপাদন করা
               cache: "default"
             });
             if (response.ok) return response;
-            const transient = response.status === 408 || response.status === 429 || response.status >= 500 ||
-              (response.status === 403 && /rate limit|secondary rate/i.test(await response.clone().text().catch(() => "")));
-            if (!transient) throw new Error(`Request failed (${response.status}) for ${url}`);
+            const rateLimited = response.status === 403 && /rate limit|secondary rate/i.test(await response.clone().text().catch(() => ""));
+            const transient = response.status === 408 || response.status === 429 || response.status >= 500 || rateLimited;
+            if (!transient) {
+              const error = new Error(`Request failed (${response.status}) for ${url}`);
+              error.transient = false;
+              throw error;
+            }
             lastError = new Error(`Temporary HTTP ${response.status}`);
+            lastError.transient = true;
+            if (attempt + 1 < attempts) await new Promise(resolve => setTimeout(resolve, retryWait(response, attempt)));
           } catch (error) {
             lastError = error;
+            if (error?.transient === false) throw error;
+            lastError.transient = true;
+            if (attempt + 1 < attempts) await new Promise(resolve => setTimeout(resolve, retryWait(null, attempt)));
           } finally {
             if (timer) clearTimeout(timer);
-          }
-          if (attempt + 1 < attempts) {
-            await new Promise(resolve => setTimeout(resolve, Math.min(700 * (2 ** attempt), 4000)));
           }
         }
         throw lastError || new Error(`Could not request ${url}`);
@@ -4677,17 +4847,26 @@ yield|উৎপাদন করা
           `https://cdn.jsdelivr.net/gh/${OWNER}/${REPO}@${BRANCH}/${encodedPath}`,
           `${RAW_ROOT}${encodedPath}`
         ];
-        let lastError = null;
-        for (const url of urls) {
-          try {
-            const response = await requestWithRetry(url, 3);
-            return await response.text();
-          } catch (error) {
-            lastError = error;
-            console.warn(`Profile source failed (${url}); trying the next source.`, error);
+        let round = 0;
+        while (true) {
+          let lastError = null;
+          let sawTransientFailure = false;
+          for (const url of urls) {
+            try {
+              const response = await requestWithRetry(url, 3);
+              return await response.text();
+            } catch (error) {
+              lastError = error;
+              if (error?.transient !== false) sawTransientFailure = true;
+              console.warn(`Profile source failed (${url}); ${sawTransientFailure ? "a retry will follow if needed" : "trying the next source"}.`, error);
+            }
           }
+          if (!sawTransientFailure) throw lastError || new Error(`Could not load ${path}`);
+          const delay = Math.min(1000 * (2 ** Math.min(round, 6)), 60000);
+          console.warn(`Both profile sources are temporarily unavailable for ${path}; retrying in ${Math.round(delay / 1000)}s.`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+          round++;
         }
-        throw lastError || new Error(`Could not load ${path}`);
       }
 
       async function loadProfiles() {
@@ -4720,15 +4899,19 @@ yield|উৎপাদন করা
         let nextFile = 0;
         let completed = 0;
         let permanentlyFailed = 0;
+        let incompleteProfiles = 0;
         const updateStatus = () => {
+          const incompleteNote = incompleteProfiles
+            ? (state.language === "bn" ? ` · ${incompleteProfiles}টি অসম্পূর্ণ ফাইল বাদ` : ` · ${incompleteProfiles} incomplete files hidden`)
+            : "";
           if (completed < files.length) {
-            status.textContent = state.language === "bn"
+            status.textContent = (state.language === "bn"
               ? `${completed}টির মধ্যে ${files.length}টি প্রোফাইল লোড হচ্ছে…`
-              : `Loading profiles… ${completed} of ${files.length}`;
-          } else if (permanentlyFailed) {
-            status.textContent = `${t("loaded")(state.profiles.length)} · ${t("partialError")}`;
+              : `Loading profiles… ${completed} of ${files.length}`) + incompleteNote;
           } else {
-            status.textContent = t("loaded")(state.profiles.length);
+            status.textContent = (permanentlyFailed
+              ? `${t("loaded")(state.profiles.length)} · ${t("partialError")}`
+              : t("loaded")(state.profiles.length)) + incompleteNote;
           }
         };
 
@@ -4738,8 +4921,12 @@ yield|উৎপাদন করা
             try {
               const markdown = await fetchProfileMarkdown(path);
               const profile = profileFromMarkdown(path, markdown);
-              if (!profile || !profile.nameEn) throw new Error("Markdown profile has no usable name");
-              state.profiles.push(profile);
+              if (!profile) {
+                incompleteProfiles++;
+                console.info(`Profile hidden because it does not match the required Identity template: ${path}`);
+              } else {
+                state.profiles.push(profile);
+              }
             } catch (error) {
               permanentlyFailed++;
               console.error(`Could not load profile ${path}:`, error);
@@ -5005,6 +5192,16 @@ yield|উৎপাদন করা
         if (!value) return "";
         return `<div class="fact-card"><span class="fact-label">${escapeHtml(label)}</span><span class="fact-value">${escapeHtml(value)}</span></div>`;
       }
+      function renderMetadataImageGallery(images, filePath, displayName) {
+        const validImages = (images || []).map(reference => ({ reference, url: resolvePageAsset(reference, filePath) }))
+          .filter(item => item.url);
+        if (!validImages.length) return "";
+        const gallery = validImages.map((item, index) =>
+          `<span class="markdown-image"><img src="${escapeHtml(item.url)}" alt="${escapeHtml(displayName)} — image ${index + 1}" loading="lazy" decoding="async"></span>`
+        ).join("");
+        return `<section class="metadata-image-gallery"><h2>Images</h2><div class="image-carousel-track" aria-label="Profile image gallery">${gallery}</div></section>`;
+      }
+
       function renderIdentity(profile, animate = true) {
         const identity = $("#identityView");
         const localized = state.language === "bn" ? profile.localized : null;
@@ -5024,20 +5221,60 @@ yield|উৎপাদন করা
         const summary = summaryText ? `<p class="profile-summary">${escapeHtml(summaryText)}</p>` : "";
         const quoteText = localized?.famousLine || profile.famousLine;
         const quote = quoteText ? `<blockquote class="quote-card">${escapeHtml(quoteText)}</blockquote>` : "";
-        const body = renderMarkdown(localized?.body || profile.body, profile.path) || `<p>${escapeHtml(t("noDetails"))}</p>`;
+        const markdownBody = localized?.body || profile.body;
+        const body = renderMarkdown(markdownBody, profile.path) || `<p>${escapeHtml(t("noDetails"))}</p>`;
+        const bodyImageUrls = new Set();
+        const markdownImagePattern = /!\[[^\]]*\]\(([^)]+)\)/g;
+        let markdownImageMatch;
+        while ((markdownImageMatch = markdownImagePattern.exec(markdownBody)) !== null) {
+          const resolved = resolvePageAsset(decodeEntities(markdownImageMatch[1].trim()), profile.path);
+          if (resolved) bodyImageUrls.add(resolved);
+        }
+        const additionalImages = (profile.images || []).filter(reference => {
+          const resolved = resolvePageAsset(reference, profile.path);
+          return resolved && !bodyImageUrls.has(resolved);
+        });
+        const metadataGallery = renderMetadataImageGallery(additionalImages, profile.path, displayName);
         const translationStatus = state.language === "bn" && !localized
           ? `<p class="translation-status" role="status">BhasaBot বাংলা পরিচিতি তৈরি করছে…</p>` : "";
         identity.innerHTML = `
           <button class="back-button" id="backFromIdentity" type="button">← ${escapeHtml(t("back"))}</button>
           <div class="profile-hero ${animate ? "animate-in" : ""}">${imgHtml}<div class="profile-hero-copy"><span class="profile-kicker">${escapeHtml(t("profileLabel"))}</span><h1 class="profile-title">${escapeHtml(displayName)}</h1>${summary}${aliasLine}${translationStatus}</div></div>
           ${facts ? `<div class="fact-grid">${facts}</div>` : ""}${quote}
-          <article class="markdown-content">${body}</article>
+          <article class="markdown-content">${body}${metadataGallery}</article>
           <p class="profile-source-note">${escapeHtml(t("sourceNote"))}</p>`;
+
+        // Turn images beneath the Markdown "Images" heading into a touch-friendly carousel.
+        const article = identity.querySelector(".markdown-content");
+        const imageHeading = [...article.querySelectorAll("h1,h2,h3,h4,h5,h6")]
+          .find(heading => heading.textContent.trim().toLowerCase() === "images");
+        if (imageHeading) {
+          const imageNodes = [];
+          let node = imageHeading.nextElementSibling;
+          while (node && !/^H[1-6]$/.test(node.tagName)) {
+            node.querySelectorAll?.(".markdown-image").forEach(image => imageNodes.push(image));
+            if (node.matches?.(".markdown-image")) imageNodes.push(node);
+            node = node.nextElementSibling;
+          }
+          if (imageNodes.length > 1) {
+            const track = document.createElement("div");
+            track.className = "image-carousel-track";
+            track.setAttribute("aria-label", "Profile image gallery");
+            imageNodes.forEach(image => track.appendChild(image));
+            imageHeading.after(track);
+          } else if (imageNodes.length === 1) {
+            imageNodes[0].style.marginLeft = "auto";
+            imageNodes[0].style.marginRight = "auto";
+          }
+        }
         const profileImage = identity.querySelector("img.profile-image");
         if (profileImage) profileImage.addEventListener("error", () => {
           const fallback = document.createElement("div"); fallback.className = "profile-image profile-image-placeholder";
           fallback.textContent = (displayName || "?").slice(0, 1).toUpperCase(); profileImage.replaceWith(fallback);
         }, { once: true });
+        identity.querySelectorAll(".markdown-image img").forEach(img => img.addEventListener("error", () => {
+          img.closest(".markdown-image")?.remove();
+        }, { once: true }));
         $("#backFromIdentity").addEventListener("click", goHome);
         if (state.language === "bn" && !localized && !profile.translationPromise) {
           ensureProfileTranslation(profile).then(() => {
