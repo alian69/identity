@@ -23,23 +23,23 @@ images:
   - "https://alian69.github.io/identity/assets/people/elon-musk2.jpg"
 ---
 
-Introduction
+## Introduction
 
 Elon Reeve Musk is a South African-born American entrepreneur and business executive. He was born on June 28, 1971, in Pretoria, South Africa. He is widely known for his involvement in electric vehicles, space exploration, artificial intelligence, satellite internet, and other advanced technologies.
 
 Throughout his career, Musk has founded, co-founded, and led several companies that operate in different technology sectors. His ventures include Tesla, SpaceX, Neuralink, The Boring Company, and xAI.
 
-Early Life
+## Early Life
 
 Elon Musk was born on June 28, 1971, in Pretoria, South Africa. He later became a Canadian citizen and an American citizen.
 
-Education
+## Education
 
 Musk attended Queen's University in Canada before transferring to the University of Pennsylvania in the United States.
 
 He earned a Bachelor of Arts degree in Physics and a Bachelor of Science degree in Business from the Wharton School of the University of Pennsylvania.
 
-Career
+## Career
 
 Elon Musk began his entrepreneurial career by co-founding Zip2, an online city-guide software company. Compaq acquired Zip2 in 1999.
 
@@ -58,7 +58,7 @@ Other ventures associated with Musk include:
 - Neuralink, which develops brain-computer interface technology.
 - The Boring Company, which works on tunnelling and infrastructure projects.
 
-Achievements
+## Achievements
 
 1. **Co-founded Zip2**
 
@@ -72,13 +72,13 @@ Achievements
 
    Joined Tesla's leadership early and has served as its Chief Executive Officer since October 2008.
 
-Personal Life
+## Personal Life
 
 Musk was born in Pretoria, South Africa, and later became a Canadian and American citizen.
 
 He studied in Canada and the United States before developing his career as an entrepreneur and business executive.
 
-Interesting Facts
+## Interesting Facts
 
 1. **Multiple technology industries**
 
@@ -92,13 +92,13 @@ Interesting Facts
 
    He has been involved in companies such as Tesla, SpaceX, PayPal, Neuralink, xAI, and The Boring Company.
 
-Images
+## Images
 
 ![Elon Musk](https://alian69.github.io/identity/assets/people/elon-musk.jpg)
 
 ![Elon Musk](https://alian69.github.io/identity/assets/people/elon-musk2.jpg)
 
-Sources
+## Sources
 
 1. [Tesla 2026 Proxy Statement — Director biography and company roles](https://www.sec.gov/Archives/edgar/data/1318605/000110465926116718/tm2626016d2_ars.pdf)
 2. [Biography.com — Elon Musk biography](https://www.biography.com/business-leaders/elon-musk)
