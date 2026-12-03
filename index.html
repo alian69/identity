@@ -155,7 +155,7 @@
     .identity-view, .legal-view { animation: none; }
     .back-button { display: inline-flex; align-items: center; gap: 9px; padding: 9px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; font-size: .85rem; margin-bottom: 25px; }
     .profile-hero { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 28px; min-width: 0; align-items: center; padding: 23px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-    .profile-image { display: block; width: 100%; aspect-ratio: 1 / 1; height: auto; object-fit: cover; border-radius: 17px; background: var(--soft); }
+    .profile-image { display: block; width: 100%; aspect-ratio: 1 / 1; height: auto; object-fit: cover; object-position: 50% 14%; border-radius: 17px; background: var(--soft); }
     .profile-image-placeholder { display: grid; place-items: center; font-size: 3rem; font-weight: 800; color: var(--muted); }
     .profile-kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .14em; font-size: .73rem; font-weight: 750; }
     .profile-title { margin: 8px 0 9px; font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.05; letter-spacing: -.065em; overflow-wrap: anywhere; }
@@ -183,26 +183,64 @@
     }
     .markdown-content .markdown-image img {
       display: block; width: 100%; height: 100%; max-width: none; max-height: none;
-      object-fit: cover; border-radius: 0; margin: 0; background: transparent;
+      object-fit: cover; object-position: 50% 14%; border-radius: 0; margin: 0; background: transparent;
     }
-    .metadata-image-gallery { margin-top: 28px; }
-    .metadata-image-gallery h2 { line-height: 1.2; letter-spacing: -.035em; margin: 1.7em 0 .65em; font-size: 1.45rem; border-bottom: 1px solid var(--line); padding-bottom: 9px; }
+    .markdown-content li > p { margin: 4px 0 0; }
+    /* Image gallery: swipe on touch screens, drag with a mouse, arrows / dots / arrow keys everywhere. */
+    .gallery { position: relative; min-width: 0; max-width: 100%; }
+    .gallery-stage { position: relative; min-width: 0; }
     .image-carousel-track {
       display: flex; gap: 12px; width: 100%; max-width: 100%; overflow-x: auto; overflow-y: hidden;
-      padding: 2px 2px 14px; scroll-snap-type: x mandatory; scroll-behavior: smooth;
-      overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin;
-      scrollbar-color: var(--muted) transparent;
+      scroll-snap-type: x mandatory; scroll-behavior: smooth; overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none;
     }
-    .image-carousel-track > .markdown-image {
-      flex: 0 0 min(100%, 560px); width: min(100%, 560px); max-width: 100%; aspect-ratio: 1 / 1;
-      margin: 0; scroll-snap-align: start; scroll-snap-stop: always;
+    .image-carousel-track::-webkit-scrollbar { display: none; }
+    .image-carousel-track:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 16px; }
+    .gallery:not(.is-single) .image-carousel-track { cursor: grab; }
+    .image-carousel-track.is-dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; user-select: none; }
+    .gallery .image-carousel-track > .markdown-image {
+      display: block; flex: 0 0 min(100%, 560px); width: min(100%, 560px); max-width: 100%; aspect-ratio: 1 / 1;
+      margin: 0; overflow: hidden; border-radius: 16px; background: var(--surface);
+      scroll-snap-align: start; scroll-snap-stop: always;
     }
-    .metadata-image-gallery .image-carousel-track > .markdown-image { width: min(100%, 560px); }
-    .image-carousel-track::-webkit-scrollbar { height: 5px; }
-    .image-carousel-track::-webkit-scrollbar-thumb { background: var(--line); border-radius: 99px; }
+    .gallery .markdown-image img {
+      display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%;
+      -webkit-user-drag: none; user-select: none;
+    }
+    .profile-gallery { min-width: 0; width: 100%; }
+    .gallery--hero .image-carousel-track { gap: 0; }
+    .gallery--hero .image-carousel-track > .markdown-image { flex-basis: 100%; width: 100%; border-radius: 17px; }
+    .gallery-nav {
+      position: absolute; top: 50%; z-index: 2; width: 38px; height: 38px; margin-top: -19px; padding: 0;
+      border: 1px solid var(--line); border-radius: 50%; background: var(--header-tint); color: var(--ink);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      opacity: 0; pointer-events: none; transition: opacity .15s ease, background .15s ease;
+    }
+    .gallery-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .gallery-prev { left: 10px; }
+    .gallery-next { right: 10px; }
+    .gallery-nav:hover { background: var(--surface); }
+    @media (hover: hover) and (pointer: fine) {
+      .gallery:hover .gallery-nav:not(:disabled), .gallery:focus-within .gallery-nav:not(:disabled) { opacity: 1; pointer-events: auto; }
+    }
+    .gallery-dots { display: flex; justify-content: center; gap: 7px; padding-top: 12px; }
+    .gallery-dot {
+      position: relative; width: 7px; height: 7px; padding: 0; border: 0; border-radius: 99px;
+      background: var(--muted); opacity: .4; cursor: pointer; transition: width .18s ease, opacity .18s ease;
+    }
+    .gallery-dot::after { content: ""; position: absolute; inset: -9px -3px; }
+    .gallery-dot:hover { opacity: .75; }
+    .gallery-dot.is-active { width: 20px; opacity: 1; background: var(--ink); }
+    .gallery.is-single .gallery-nav, .gallery.is-single .gallery-dots { display: none; }
     @media (max-width: 640px) {
-      .image-carousel-track > .markdown-image { flex-basis: 100%; width: 100%; }
+      .gallery--section .image-carousel-track > .markdown-image { flex-basis: 86%; width: 86%; }
+      .profile-gallery { width: min(320px, 84vw); margin: 0 auto; }
     }
+    .hidden-report { width: min(640px, 100%); margin: 6px auto 0; color: var(--muted); font-size: .8rem; }
+    .hidden-report summary { cursor: pointer; text-align: center; padding: 4px 0; }
+    .hidden-report ul { margin: 8px 0 0; padding: 12px 16px 12px 32px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-align: left; overflow-wrap: anywhere; }
+    .hidden-report li { margin: 4px 0; }
+    .hidden-report code { border-radius: 6px; padding: 1px 5px; background: var(--soft); font-size: .92em; }
     .markdown-content code { border-radius: 6px; padding: 2px 5px; background: var(--soft); font-size: .9em; }
     .markdown-content pre { padding: 15px; overflow: auto; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
     .markdown-content table { width: 100%; border-collapse: collapse; margin: 18px 0; display: block; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
@@ -421,6 +459,7 @@
           <span class="hint-pill" data-i18n="hintQuotes">Famous lines</span>
         </div>
         <p class="status-line animate-in" id="databaseStatus" data-delay="320" role="status" aria-live="polite">Connecting to the public profile collection…</p>
+        <details class="hidden-report" id="hiddenReport" hidden><summary id="hiddenReportSummary"></summary><ul id="hiddenReportList"></ul></details>
         <div class="results-wrap" id="homeResults" aria-live="polite"></div>
         <p class="home-footnote animate-in" data-delay="390" data-i18n="homeFootnote">Search works in English and বাংলা. Profiles are read from this project’s Markdown files.</p>
       </div>
@@ -4275,6 +4314,7 @@ yield|উৎপাদন করা
         $("#headerSearchButton").setAttribute("aria-label", state.language === "en" ? "Open search" : "অনুসন্ধান খুলুন");
         $("#headerLanguageButton").setAttribute("aria-label", state.language === "en" ? "Choose language" : "ভাষা নির্বাচন করুন");
         $("#menuButton").setAttribute("aria-label", state.language === "en" ? "Open menu" : "মেনু খুলুন");
+        renderHiddenReport();
         if (state.loaded && state.lastSearchedQuery) {
           queueSearch(state.lastSearchedQuery, "home", true);
           if ($("#searchSheet").classList.contains("open")) queueSearch(state.lastSearchedQuery, "sheet", true);
@@ -4356,6 +4396,10 @@ yield|উৎপাদন করা
         if (raw.length >= 2 && raw[0] === "'" && raw[raw.length - 1] === "'") {
           return raw.slice(1, -1).replace(/''/g, "'");
         }
+        // Typographic quotes, as typed by phone keyboards, word processors and chat apps.
+        if (raw.length >= 2 && /^[\u201C\u201D\u201E]/.test(raw) && /[\u201C\u201D]$/.test(raw)) {
+          return raw.slice(1, -1).trim();
+        }
         return raw;
       }
 
@@ -4382,10 +4426,11 @@ yield|উৎপাদন করা
           if (quote) {
             if (escaped) { escaped = false; continue; }
             if (char === "\\" && quote === '"') { escaped = true; continue; }
-            if (char === quote) quote = "";
+            if (char === quote || (quote === "\u201D" && char === "\u201C")) quote = "";
             continue;
           }
           if (char === '"' || char === "'") { quote = char; continue; }
+          if (char === "\u201C" || char === "\u201E") { quote = "\u201D"; continue; }
           if (i !== 0 && !/\s/.test(line[i - 1])) continue;
           const match = line.slice(i).match(/^([A-Za-z0-9_-]+)\s*:/);
           if (match) {
@@ -4396,15 +4441,31 @@ yield|উৎপাদন করা
         return entries;
       }
 
+      const FENCED_FRONT_MATTER = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/;
+      // Copying through a chat window often swallows the two --- lines. When the text starts straight with a
+      // known field (or with only one of the two fences), everything before the first section heading is
+      // read as the front matter.
+      function splitUnfencedFrontMatter(text) {
+        const lines = text.replace(/^---[ \t]*\r?\n/, "").split(/\r?\n/);
+        const first = (lines[0] || "").match(/^\s*([A-Za-z0-9_-]+)\s*:/);
+        if (!first || !REQUIRED_PROFILE_FIELDS.includes(first[1].toLowerCase())) return null;
+        // The key "images:" looks like an "Images" heading, so the first heading that is not Images marks the end.
+        const end = lines.findIndex(line => { const heading = canonicalProfileSection(line); return heading && heading !== "Images"; });
+        if (end < 1) return null;
+        return [text, lines.slice(0, end).join("\n"), lines.slice(end).join("\n")];
+      }
+
       function parseFrontMatter(markdown) {
-        const text = String(markdown || "").replace(/^\uFEFF/, "");
-        const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/);
+        // Blank lines or a byte-order mark before the opening --- must not hide the whole profile.
+        const text = String(markdown || "").replace(/^\uFEFF/, "").replace(/^\s+/, "");
+        const match = text.match(FENCED_FRONT_MATTER) || splitUnfencedFrontMatter(text);
         if (!match) return { meta: {}, body: text, hasFrontMatter: false };
 
         const meta = {};
         let activeListKey = "";
         const lines = match[1].split(/\r?\n/);
         for (const line of lines) {
+          if (/^\s*#/.test(line) || /^\s*-{3,}\s*$/.test(line)) continue; // YAML comment, or a stray --- line
           const entries = findMetadataEntries(line);
           if (entries.length) {
             entries.forEach((entry, index) => {
@@ -4440,8 +4501,10 @@ yield|উৎপাদন করা
         return { meta, body: match[2] || "", hasFrontMatter: true };
       }
 
+      // A section heading may be plain text, "## Heading", "**Heading**" or "Heading:".
+      const SECTION_LINE = new RegExp(String.raw`^(?:#{1,6}\s*)?(?:\*\*|__)?\s*(Introduction|Early Life|Education|Career|Achievements|Personal Life|Interesting Facts|Images|Sources)\s*:?\s*(?:\*\*|__)?\s*:?\s*$`, "i");
       function canonicalProfileSection(line) {
-        const match = String(line || "").trim().match(/^(?:#{1,6}\s*)?(Introduction|Early Life|Education|Career|Achievements|Personal Life|Interesting Facts|Images|Sources)\s*:?[ \t]*$/i);
+        const match = String(line || "").trim().match(SECTION_LINE);
         if (!match) return "";
         return REQUIRED_PROFILE_SECTIONS.find(section => section.toLowerCase() === match[1].toLowerCase()) || "";
       }
@@ -4449,21 +4512,18 @@ yield|উৎপাদন করা
       function inspectProfileSections(body) {
         const sections = Object.create(null);
         const order = [];
+        const duplicates = [];
         let active = "";
         for (const line of String(body || "").replace(/\r/g, "").split("\n")) {
           const heading = canonicalProfileSection(line);
           if (heading) {
-            if (Object.prototype.hasOwnProperty.call(sections, heading)) return { valid: false, sections };
+            if (Object.prototype.hasOwnProperty.call(sections, heading)) { duplicates.push(heading); active = ""; continue; }
             sections[heading] = [];
             order.push(heading);
             active = heading;
           } else if (active) {
             sections[active].push(line);
           }
-        }
-        if (order.length !== REQUIRED_PROFILE_SECTIONS.length ||
-            order.some((section, index) => section !== REQUIRED_PROFILE_SECTIONS[index])) {
-          return { valid: false, sections };
         }
 
         const hasRealContent = value => {
@@ -4482,17 +4542,55 @@ yield|উৎপাদন করা
           return /[\p{L}\p{N}]/u.test(useful);
         };
 
-        const requiredContent = REQUIRED_PROFILE_SECTIONS.filter(section => section !== "Images");
-        if (requiredContent.some(section => !hasRealContent((sections[section] || []).join("\n")))) {
-          return { valid: false, sections };
+        const missing = REQUIRED_PROFILE_SECTIONS.filter(section => !order.includes(section));
+        const inOrder = order.length === REQUIRED_PROFILE_SECTIONS.length &&
+          order.every((section, index) => section === REQUIRED_PROFILE_SECTIONS[index]);
+        const empty = REQUIRED_PROFILE_SECTIONS.filter(section =>
+          section !== "Images" && order.includes(section) && !hasRealContent((sections[section] || []).join("\n")));
+        return { valid: !duplicates.length && inOrder && !empty.length, sections, order, duplicates, missing, empty };
+      }
+
+      // Plain-English reasons a file is not accepted, shown to the site owner under the search box.
+      function describeProfileProblems(markdown) {
+        const parsed = parseFrontMatter(markdown);
+        if (!parsed.hasFrontMatter) return ["no front matter found: the file must start with --- on its own line, then the fields, then --- again"];
+        const problems = [];
+        const missingFields = REQUIRED_PROFILE_FIELDS.filter(key => !Object.prototype.hasOwnProperty.call(parsed.meta, key));
+        if (missingFields.length) problems.push(`missing front-matter field${missingFields.length > 1 ? "s" : ""}: ${missingFields.join(", ")}`);
+        if (Object.prototype.hasOwnProperty.call(parsed.meta, "name_en")) {
+          const nameEn = safeText(parsed.meta.name_en);
+          if (!nameEn || /^write\b.*\bhere\.?$/i.test(nameEn)) problems.push("name_en is empty or still a placeholder");
         }
-        return { valid: true, sections };
+        const check = inspectProfileSections(parsed.body);
+        if (check.duplicates.length) problems.push(`repeated section: ${[...new Set(check.duplicates)].join(", ")}`);
+        if (check.missing.length) problems.push(`missing section${check.missing.length > 1 ? "s" : ""}: ${check.missing.join(", ")}`);
+        else if (!check.duplicates.length && !check.valid && !check.empty.length) problems.push(`sections must come in this order: ${REQUIRED_PROFILE_SECTIONS.join(", ")}`);
+        if (check.empty.length) problems.push(`no real text under: ${check.empty.join(", ")}`);
+        return problems;
       }
 
       function normalizeTemplateHeadings(body) {
         return String(body || "").replace(/\r/g, "").split("\n").map(line => {
           const heading = canonicalProfileSection(line);
           return heading ? `## ${heading}` : line;
+        }).join("\n");
+      }
+
+      // Inside "Images", turn "alt" (url), [alt](photo.jpg) and bare image links into normal Markdown images.
+      function normalizeImageLines(body) {
+        let inImages = false;
+        return String(body || "").split("\n").map(line => {
+          const heading = line.trim().match(/^#{1,6}\s+(.*)$/);
+          if (heading) { inImages = /^images$/i.test(heading[1].trim()); return line; }
+          if (!inImages) return line;
+          const text = line.trim().replace(/^(?:[-*+]|\d+[.)])\s+/, "");
+          let match;
+          if ((match = text.match(/^(?:"([^"]*)"|\u201C([^\u201D]*)\u201D|'([^']*)')\s*\(\s*([^\s)]+)\s*\)$/))) {
+            return `![${(match[1] ?? match[2] ?? match[3] ?? "").trim()}](${match[4]})`;
+          }
+          if ((match = text.match(/^\[([^\]]*)\]\(\s*(\S+?\.(?:jpe?g|png|gif|webp|avif|svg)(?:\?\S*?)?)\s*\)$/i))) return `![${match[1]}](${match[2]})`;
+          if ((match = text.match(/^<?(https?:\/\/\S+?\.(?:jpe?g|png|gif|webp|avif|svg)(?:\?\S*?)?)>?$/i))) return `![Image](${match[1]})`;
+          return line;
         }).join("\n");
       }
 
@@ -4522,7 +4620,7 @@ yield|উৎপাদন করা
         const aliases = [...splitList(meta.aliases), ...splitList(meta.alternative_names)];
         const nickname = safeText(meta.nickname);
         const imageList = splitList(meta.images).map(extractImageReference).filter(Boolean);
-        const body = normalizeTemplateHeadings(rawBody);
+        const body = normalizeImageLines(normalizeTemplateHeadings(rawBody));
         const bodyImageMatch = body.match(/!\[[^\]]*\]\(([^)]+)\)/);
         const image = extractImageReference(meta.image) || imageList[0] || (bodyImageMatch ? bodyImageMatch[1].trim() : "");
         const summary = safeText(meta.summary || meta.description || meta.short_bio);
@@ -4633,33 +4731,67 @@ yield|উৎপাদন করা
           return url.href;
         } catch (_) { return ""; }
       }
+      // Inline Markdown. Links, images and code are set aside before emphasis is applied, so the HTML we
+      // generate ourselves (for example target="_blank") can never be mangled by the * and _ rules.
+      const INLINE_URL = String.raw`((?:[^()\s]|\([^()\s]*\))+)`;
+      const INLINE_TITLE = String.raw`(?:\s+(?:&quot;.*?&quot;|&#39;.*?&#39;))?`;
+      const INLINE_IMAGE = new RegExp(String.raw`!\[([^\]]*)\]\(\s*${INLINE_URL}${INLINE_TITLE}\s*\)`, "g");
+      const INLINE_LINK = new RegExp(String.raw`\[([^\]]+)\]\(\s*${INLINE_URL}${INLINE_TITLE}\s*\)`, "g");
+      const INLINE_QUOTED_LINK = /(?:&quot;|\u201C)((?:(?!&quot;|\u201D).)+?)(?:&quot;|\u201D)\s+\((https?:\/\/[^\s)]+)\)/g;
+      const INLINE_BARE_URL = /(^|[\s(]|&lt;)(https?:\/\/[^\s<>()]+)/g;
+
+      function applyEmphasis(value) {
+        return value
+          .replace(/\*\*([^*\s](?:[^*]*[^*\s])?)\*\*/g, "<strong>$1</strong>")
+          .replace(/__([^_\s](?:[^_]*[^_\s])?)__/g, "<strong>$1</strong>")
+          .replace(/(^|[^*])\*([^*\s](?:[^*]*[^*\s])?)\*(?!\*)/g, "$1<em>$2</em>")
+          .replace(/(^|[^\p{L}\p{N}_])_([^_\s](?:[^_]*[^_\s])?)_(?![\p{L}\p{N}_])/gu, "$1<em>$2</em>")
+          .replace(/~~([^~]+)~~/g, "<del>$1</del>");
+      }
       function renderInline(markdown, filePath) {
-        let text = escapeHtml(markdown);
-        text = text.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) => {
+        const stash = [];
+        const keep = html => "\uE000" + (stash.push(html) - 1) + "\uE001";
+        let text = escapeHtml(String(markdown ?? "").replace(/[\uE000\uE001]/g, ""));
+        text = text.replace(/`([^`]+)`/g, (_, code) => keep(`<code>${code}</code>`));
+        text = text.replace(INLINE_IMAGE, (_, alt, url) => {
           const safeUrl = resolvePageAsset(decodeEntities(url.trim()), filePath);
-          return safeUrl ? `<span class="markdown-image"><img src="${escapeHtml(safeUrl)}" alt="${escapeHtml(decodeEntities(alt))}" loading="lazy" decoding="async"></span>` : "";
+          return safeUrl ? keep(`<span class="markdown-image"><img src="${escapeHtml(safeUrl)}" alt="${escapeHtml(decodeEntities(alt))}" loading="lazy" decoding="async"></span>`) : "";
         });
-        text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => {
-          const target = decodeEntities(url.trim());
+        text = text.replace(INLINE_LINK, (_, label, url) => {
+          const target = decodeEntities(url.trim()).replace(/^<|>$/g, "");
           let safeUrl = "";
           if (/^https?:\/\//i.test(target) || /^mailto:/i.test(target)) safeUrl = target;
           else if (!/^(javascript:|data:|vbscript:|file:)/i.test(target)) safeUrl = resolvePageAsset(target, filePath);
-          return safeUrl ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${label}</a>` : label;
+          return safeUrl ? keep(`<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${applyEmphasis(label)}</a>`) : applyEmphasis(label);
         });
-        text = text.replace(/`([^`]+)`/g, "<code>$1</code>");
-        text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-        text = text.replace(/__([^_]+)__/g, "<strong>$1</strong>");
-        text = text.replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, "$1<em>$2</em>");
-        text = text.replace(/(^|[^_])_([^_]+)_(?!_)/g, "$1<em>$2</em>");
-        text = text.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+        // "Title" (https://…) is what a link becomes when Markdown is pasted through some chat apps and editors.
+        text = text.replace(INLINE_QUOTED_LINK, (_, label, url) =>
+          keep(`<a href="${escapeHtml(decodeEntities(url))}" target="_blank" rel="noopener noreferrer">${applyEmphasis(label)}</a>`));
+        text = text.replace(INLINE_BARE_URL, (match, lead, url) => {
+          const tail = (url.match(/(?:&gt;|&quot;|&#39;|[.,;:!?])+$/) || [""])[0];
+          const clean = tail ? url.slice(0, url.length - tail.length) : url;
+          if (!clean) return match;
+          return `${lead}${keep(`<a href="${escapeHtml(decodeEntities(clean))}" target="_blank" rel="noopener noreferrer">${clean}</a>`)}${tail}`;
+        });
+        text = applyEmphasis(text);
+        for (let pass = 0; pass < 4 && /\uE000\d+\uE001/.test(text); pass++) {
+          text = text.replace(/\uE000(\d+)\uE001/g, (_, index) => stash[Number(index)] ?? "");
+        }
         return text;
       }
       function renderMarkdown(markdown, filePath) {
         const lines = String(markdown || "").replace(/\r/g, "").split("\n");
-        const html = []; let paragraph = []; let listType = ""; let quote = [];
+        const html = []; let paragraph = []; let quote = [];
+        let list = null; // { type: "ul" | "ol", start, items: [[{ text, block }]], blank }
         let codeLines = null;
         const flushParagraph = () => { if (paragraph.length) { html.push(`<p>${renderInline(paragraph.join(" "), filePath)}</p>`); paragraph = []; } };
-        const flushList = () => { if (listType) { html.push(`</${listType}>`); listType = ""; } };
+        const flushList = () => {
+          if (!list) return;
+          const start = list.type === "ol" && list.start > 1 ? ` start="${list.start}"` : "";
+          const items = list.items.map(parts => `<li>${parts.map(part => part.block ? `<p>${renderInline(part.text, filePath)}</p>` : renderInline(part.text, filePath)).join("")}</li>`).join("");
+          html.push(`<${list.type}${start}>${items}</${list.type}>`);
+          list = null;
+        };
         const flushQuote = () => { if (quote.length) { html.push(`<blockquote>${quote.map(line => `<p>${renderInline(line, filePath)}</p>`).join("")}</blockquote>`); quote = []; } };
         const splitTableRow = line => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(cell => cell.trim());
         const isTableDivider = line => {
@@ -4669,6 +4801,9 @@ yield|উৎপাদন করা
         const flushCode = () => {
           if (codeLines !== null) { html.push(`<pre><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`); codeLines = null; }
         };
+        const LIST_MARKER = /^(?:[-*+]|\d+[.)])\s+\S/;
+        const INDENTED = /^(?:\s{2,}|\t)\S/;
+        const nextContentLine = from => { for (let j = from; j < lines.length; j++) if (lines[j].trim()) return lines[j]; return null; };
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i]; const trimmed = line.trim();
           if (codeLines !== null) {
@@ -4677,7 +4812,25 @@ yield|উৎপাদন করা
             continue;
           }
           if (/^(```|~~~)/.test(trimmed)) { flushParagraph(); flushList(); flushQuote(); codeLines = []; continue; }
-          if (!trimmed) { flushParagraph(); flushList(); flushQuote(); continue; }
+          if (!trimmed) {
+            flushParagraph(); flushQuote();
+            if (list) {
+              // A blank line does not end a list when it carries on: another item, or an indented paragraph.
+              const next = nextContentLine(i + 1);
+              const nextTrim = next === null ? "" : next.trim();
+              const nextIsItem = LIST_MARKER.test(nextTrim);
+              const nextType = /^\d/.test(nextTrim) ? "ol" : "ul";
+              if ((nextIsItem && nextType === list.type) || (next !== null && !nextIsItem && INDENTED.test(next))) list.blank = true;
+              else flushList();
+            }
+            continue;
+          }
+          if (list && !LIST_MARKER.test(trimmed) && INDENTED.test(line)) {
+            const parts = list.items[list.items.length - 1];
+            if (list.blank) { parts.push({ text: trimmed, block: true }); list.blank = false; }
+            else parts[parts.length - 1].text += " " + trimmed;
+            continue;
+          }
           if (i + 1 < lines.length && trimmed.includes("|") && isTableDivider(lines[i + 1])) {
             flushParagraph(); flushList(); flushQuote();
             const headers = splitTableRow(line);
@@ -4695,12 +4848,14 @@ yield|উৎপাদন করা
           if (/^(---+|\*\*\*+|___+)$/.test(trimmed)) { flushParagraph(); flushList(); flushQuote(); html.push("<hr>"); continue; }
           if (trimmed.startsWith(">")) { flushParagraph(); flushList(); quote.push(trimmed.replace(/^>\s?/, "")); continue; }
           const unordered = trimmed.match(/^[-*+]\s+(.+)$/);
-          const ordered = trimmed.match(/^\d+[.)]\s+(.+)$/);
+          const ordered = trimmed.match(/^(\d+)[.)]\s+(.+)$/);
           if (unordered || ordered) {
             flushParagraph(); flushQuote(); const nextType = unordered ? "ul" : "ol";
-            if (listType && listType !== nextType) flushList();
-            if (!listType) { listType = nextType; html.push(`<${listType}>`); }
-            html.push(`<li>${renderInline((unordered || ordered)[1], filePath)}</li>`); continue;
+            if (list && list.type !== nextType) flushList();
+            if (!list) list = { type: nextType, start: ordered ? Number(ordered[1]) : 1, items: [], blank: false };
+            list.items.push([{ text: unordered ? unordered[1] : ordered[2], block: false }]);
+            list.blank = false;
+            continue;
           }
           flushList(); flushQuote(); paragraph.push(trimmed);
         }
@@ -4738,7 +4893,18 @@ yield|উৎপাদন করা
         }
       }
 
+      function renderHiddenReport() {
+        const box = $("#hiddenReport");
+        if (!box) return;
+        const items = state.hiddenProfiles || [];
+        box.hidden = !items.length;
+        if (!items.length) return;
+        $("#hiddenReportSummary").textContent = state.language === "bn" ? "কেন বাদ পড়ল?" : "Why were they hidden?";
+        $("#hiddenReportList").innerHTML = items.map(item => `<li><code>${escapeHtml(item.path)}</code> — ${escapeHtml(item.problems.join("; "))}</li>`).join("");
+      }
+
       function refreshProfileViews() {
+        renderHiddenReport();
         renderSearchInto($("#homeSearchInput").value, "home");
         if ($("#searchSheet").classList.contains("open") && state.lastSearchedQuery) {
           renderSearchInto(state.lastSearchedQuery, "sheet");
@@ -4818,16 +4984,44 @@ yield|উৎপাদন করা
         return [...new Set(paths)].sort((a, b) => a.localeCompare(b));
       }
 
-      async function discoverProfilePaths() {
+      // GitHub's own file listing is current to within about a minute (it caches the answer for 60 seconds),
+      // so a profile you just pushed shows up on the next refresh. jsDelivr can lag by up to 12 hours.
+      // One quick attempt only: a rate limit (60 requests per hour per IP) must never stall the page.
+      async function fetchGitHubListing() {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 9000);
+        try {
+          const response = await fetch(API_TREE, { signal: controller.signal, headers: { Accept: "application/vnd.github+json" } });
+          if (!response.ok) throw new Error(`GitHub listing returned HTTP ${response.status}`);
+          const data = await response.json();
+          if (!Array.isArray(data.tree) || data.truncated) throw new Error("GitHub listing was incomplete");
+          // Asked for a branch, GitHub reports the commit it resolved to. Files read at that exact commit can
+          // never come from a stale cache, because a new push produces new URLs.
+          const ref = /^[0-9a-f]{40}$/i.test(data.sha || "") ? data.sha : "";
+          return data.tree
+            .filter(item => item.type === "blob" && /^people\/.+\.md$/i.test(item.path) && !/(^|\/)(readme|template|index)\.md$/i.test(item.path))
+            .map(item => ({ path: item.path, sha: item.sha || "", ref }))
+            .sort((a, b) => a.path.localeCompare(b.path));
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function discoverProfileEntries() {
+        try {
+          return await fetchGitHubListing();
+        } catch (githubError) {
+          console.warn("GitHub listing unavailable; using jsDelivr (its branch cache can lag by up to 12 hours).", githubError);
+        }
         const metadataUrl = `https://data.jsdelivr.com/v1/packages/gh/${OWNER}/${REPO}@${BRANCH}?structure=flat`;
         try {
           const response = await requestWithRetry(metadataUrl, 3);
           const metadata = await response.json();
           const paths = collectMarkdownPaths(metadata);
-          if (Array.isArray(metadata.files) && paths.length >= 0) return paths;
+          if (Array.isArray(metadata.files) && paths.length >= 0) return paths.map(path => ({ path, sha: "", ref: "" }));
           throw new Error("Unexpected jsDelivr repository listing");
         } catch (cdnError) {
-          console.warn("jsDelivr repository listing unavailable; using GitHub API fallback.", cdnError);
+          console.warn("jsDelivr repository listing unavailable; retrying the GitHub API.", cdnError);
         }
 
         const response = await requestWithRetry(API_TREE, 3);
@@ -4837,23 +5031,31 @@ yield|উৎপাদন করা
           .filter(item => item.type === "blob" &&
             /^people\/.+\.md$/i.test(item.path) &&
             !/(^|\/)(readme|template|index)\.md$/i.test(item.path))
-          .map(item => item.path)
-          .sort((a, b) => a.localeCompare(b));
+          .map(item => ({ path: item.path, sha: item.sha || "", ref: "" }))
+          .sort((a, b) => a.path.localeCompare(b.path));
       }
 
-      async function fetchProfileMarkdown(path) {
-        const encodedPath = path.split("/").map(encodeURIComponent).join("/");
-        const urls = [
-          `https://cdn.jsdelivr.net/gh/${OWNER}/${REPO}@${BRANCH}/${encodedPath}`,
-          `${RAW_ROOT}${encodedPath}`
-        ];
+      // Freshest source first. jsDelivr's @branch URLs are cached for up to 12 hours, so they come last.
+      function profileSources(entry) {
+        const encodedPath = entry.path.split("/").map(encodeURIComponent).join("/");
+        const sources = [];
+        if (entry.ref) sources.push(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${entry.ref}/${encodedPath}`);
+        sources.push(`${RAW_ROOT}${encodedPath}${entry.sha ? `?v=${entry.sha}` : ""}`);
+        if (entry.ref) sources.push(`https://cdn.jsdelivr.net/gh/${OWNER}/${REPO}@${entry.ref}/${encodedPath}`);
+        sources.push(`https://cdn.jsdelivr.net/gh/${OWNER}/${REPO}@${BRANCH}/${encodedPath}`);
+        return sources;
+      }
+
+      async function fetchProfileMarkdown(entry) {
+        const urls = profileSources(entry);
         let round = 0;
         while (true) {
           let lastError = null;
           let sawTransientFailure = false;
           for (const url of urls) {
             try {
-              const response = await requestWithRetry(url, 3);
+              // First pass: one quick try per source, so a slow or refusing host just moves us to the next one.
+              const response = await requestWithRetry(url, round === 0 ? 1 : 3);
               return await response.text();
             } catch (error) {
               lastError = error;
@@ -4861,9 +5063,9 @@ yield|উৎপাদন করা
               console.warn(`Profile source failed (${url}); ${sawTransientFailure ? "a retry will follow if needed" : "trying the next source"}.`, error);
             }
           }
-          if (!sawTransientFailure) throw lastError || new Error(`Could not load ${path}`);
+          if (!sawTransientFailure) throw lastError || new Error(`Could not load ${entry.path}`);
           const delay = Math.min(1000 * (2 ** Math.min(round, 6)), 60000);
-          console.warn(`Both profile sources are temporarily unavailable for ${path}; retrying in ${Math.round(delay / 1000)}s.`);
+          console.warn(`All profile sources are temporarily unavailable for ${entry.path}; retrying in ${Math.round(delay / 1000)}s.`);
           await new Promise(resolve => setTimeout(resolve, delay));
           round++;
         }
@@ -4876,10 +5078,11 @@ yield|উৎপাদন করা
         state.collectionReady = false;
         state.loaded = false;
         state.profiles = [];
+        state.hiddenProfiles = [];
 
         let files;
         try {
-          files = await discoverProfilePaths();
+          files = await discoverProfileEntries();
         } catch (error) {
           console.error("Could not discover Markdown profiles from the repository:", error);
           state.loadingError = true;
@@ -4917,13 +5120,16 @@ yield|উৎপাদন করা
 
         const worker = async () => {
           while (nextFile < files.length) {
-            const path = files[nextFile++];
+            const entry = files[nextFile++];
+            const path = entry.path;
             try {
-              const markdown = await fetchProfileMarkdown(path);
+              const markdown = await fetchProfileMarkdown(entry);
               const profile = profileFromMarkdown(path, markdown);
               if (!profile) {
                 incompleteProfiles++;
-                console.info(`Profile hidden because it does not match the required Identity template: ${path}`);
+                const problems = describeProfileProblems(markdown);
+                state.hiddenProfiles.push({ path, problems: problems.length ? problems : ["does not match the Identity template"] });
+                console.info(`Profile hidden because it does not match the required Identity template: ${path}`, problems);
               } else {
                 state.profiles.push(profile);
               }
@@ -5192,24 +5398,143 @@ yield|উৎপাদন করা
         if (!value) return "";
         return `<div class="fact-card"><span class="fact-label">${escapeHtml(label)}</span><span class="fact-value">${escapeHtml(value)}</span></div>`;
       }
-      function renderMetadataImageGallery(images, filePath, displayName) {
-        const validImages = (images || []).map(reference => ({ reference, url: resolvePageAsset(reference, filePath) }))
-          .filter(item => item.url);
-        if (!validImages.length) return "";
-        const gallery = validImages.map((item, index) =>
-          `<span class="markdown-image"><img src="${escapeHtml(item.url)}" alt="${escapeHtml(displayName)} — image ${index + 1}" loading="lazy" decoding="async"></span>`
+      const GALLERY_ARROWS = {
+        prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+        next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'
+      };
+      function galleryMarkup(urls, label, variant) {
+        const slides = urls.map((url, index) =>
+          `<span class="markdown-image gallery-slide"><img src="${escapeHtml(url)}" alt="${escapeHtml(label)} — image ${index + 1}" loading="${index === 0 ? "eager" : "lazy"}" decoding="async" draggable="false"></span>`
         ).join("");
-        return `<section class="metadata-image-gallery"><h2>Images</h2><div class="image-carousel-track" aria-label="Profile image gallery">${gallery}</div></section>`;
+        const dots = urls.map((_, index) => `<button class="gallery-dot" type="button" aria-label="Show image ${index + 1} of ${urls.length}"></button>`).join("");
+        return `<div class="gallery gallery--${variant}${urls.length < 2 ? " is-single" : ""}" data-gallery>` +
+          `<div class="gallery-stage"><div class="image-carousel-track" tabindex="0" role="group" aria-roledescription="carousel" aria-label="${escapeHtml(label)} — image gallery">${slides}</div>` +
+          `<button class="gallery-nav gallery-prev" type="button" aria-label="Previous image">${GALLERY_ARROWS.prev}</button>` +
+          `<button class="gallery-nav gallery-next" type="button" aria-label="Next image">${GALLERY_ARROWS.next}</button></div>` +
+          `<div class="gallery-dots">${dots}</div></div>`;
+      }
+
+      // Swipe (touch), drag (mouse), arrows, dots and the arrow keys all move the same scroll-snap track.
+      function initGallery(root, onEmpty) {
+        const track = root.querySelector(".image-carousel-track");
+        const prev = root.querySelector(".gallery-prev");
+        const next = root.querySelector(".gallery-next");
+        const dotsBox = root.querySelector(".gallery-dots");
+        if (!track || !prev || !next || !dotsBox) return;
+        const slides = () => [...track.children];
+        const dots = () => [...dotsBox.children];
+        const reducedMotion = () => !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const stride = () => {
+          const all = slides();
+          return (all.length > 1 ? all[1].offsetLeft - all[0].offsetLeft : (all[0] ? all[0].offsetWidth : 1)) || 1;
+        };
+        const maxScroll = () => Math.max(0, track.scrollWidth - track.clientWidth);
+        const currentIndex = () => {
+          const count = slides().length;
+          if (count < 2) return 0;
+          if (track.scrollLeft >= maxScroll() - 2) return count - 1;
+          return Math.max(0, Math.min(count - 1, Math.round(track.scrollLeft / stride())));
+        };
+        const goTo = index => {
+          const target = Math.max(0, Math.min(slides().length - 1, index));
+          const left = Math.min(target * stride(), maxScroll());
+          if ("scrollBehavior" in document.documentElement.style) track.scrollTo({ left, behavior: reducedMotion() ? "auto" : "smooth" });
+          else track.scrollLeft = left;
+        };
+        const sync = () => {
+          const count = slides().length, index = currentIndex();
+          root.classList.toggle("is-single", count < 2);
+          dots().forEach((dot, i) => {
+            dot.classList.toggle("is-active", i === index);
+            if (i === index) dot.setAttribute("aria-current", "true"); else dot.removeAttribute("aria-current");
+          });
+          prev.disabled = index <= 0;
+          next.disabled = index >= count - 1;
+        };
+
+        let scheduled = false;
+        track.addEventListener("scroll", () => {
+          if (scheduled) return;
+          scheduled = true;
+          requestAnimationFrame(() => { scheduled = false; sync(); });
+        }, { passive: true });
+        prev.addEventListener("click", () => goTo(currentIndex() - 1));
+        next.addEventListener("click", () => goTo(currentIndex() + 1));
+        dots().forEach((dot, i) => dot.addEventListener("click", () => goTo(i)));
+        track.addEventListener("keydown", event => {
+          const keys = { ArrowRight: () => goTo(currentIndex() + 1), ArrowLeft: () => goTo(currentIndex() - 1), Home: () => goTo(0), End: () => goTo(slides().length - 1) };
+          if (keys[event.key]) { event.preventDefault(); keys[event.key](); }
+        });
+
+        // Mouse drag. Touch needs no code: the browser scrolls and snaps natively.
+        let drag = null;
+        track.addEventListener("pointerdown", event => {
+          if (event.pointerType !== "mouse" || event.button !== 0 || slides().length < 2) return;
+          drag = { x: event.clientX, left: track.scrollLeft, from: currentIndex() };
+          track.classList.add("is-dragging");
+          if (track.setPointerCapture) track.setPointerCapture(event.pointerId);
+        });
+        track.addEventListener("pointermove", event => {
+          if (drag) track.scrollLeft = drag.left - (event.clientX - drag.x);
+        });
+        const endDrag = event => {
+          if (!drag) return;
+          const moved = event.clientX - drag.x, from = drag.from;
+          drag = null;
+          track.classList.remove("is-dragging");
+          const threshold = Math.min(60, stride() * 0.15);
+          goTo(moved <= -threshold ? from + 1 : moved >= threshold ? from - 1 : currentIndex());
+        };
+        track.addEventListener("pointerup", endDrag);
+        track.addEventListener("pointercancel", endDrag);
+
+        // Images are lazy until the first touch, hover or focus, then the rest load so swiping never shows a blank frame.
+        const warm = () => track.querySelectorAll('img[loading="lazy"]').forEach(img => { img.loading = "eager"; });
+        ["pointerdown", "touchstart", "mouseenter", "focusin"].forEach(name => track.addEventListener(name, warm, { once: true, passive: true }));
+
+        // A photo that fails to load is dropped; with none left, the caller decides what to show instead.
+        const dropSlide = img => {
+          const slide = img.closest(".gallery-slide");
+          if (!slide || !slide.parentNode) return;
+          slide.remove();
+          const lastDot = dotsBox.lastElementChild;
+          if (lastDot) lastDot.remove();
+          if (!slides().length) { if (onEmpty) onEmpty(); return; }
+          sync();
+        };
+        track.querySelectorAll("img").forEach(img => {
+          img.addEventListener("error", () => dropSlide(img), { once: true });
+          if (img.complete && img.naturalWidth === 0 && img.getAttribute("src")) dropSlide(img);
+        });
+
+        if (window.ResizeObserver) new ResizeObserver(sync).observe(track);
+        sync();
       }
 
       function renderIdentity(profile, animate = true) {
         const identity = $("#identityView");
         const localized = state.language === "bn" ? profile.localized : null;
         const displayName = localized?.name || profile.nameEn;
-        const image = profile.image ? resolvePageAsset(profile.image, profile.path) : "";
-        const imgHtml = image
-          ? `<img class="profile-image" src="${escapeHtml(image)}" alt="${escapeHtml(displayName)}" loading="lazy" decoding="async">`
-          : `<div class="profile-image profile-image-placeholder" aria-hidden="true">${escapeHtml((displayName || "?").slice(0, 1).toUpperCase())}</div>`;
+        const markdownBody = localized?.body || profile.body;
+
+        // Every image the profile mentions, once each: main portrait, the images list, then Markdown images in the body.
+        const imageUrls = [];
+        const addImage = reference => {
+          const url = resolvePageAsset(decodeEntities(safeText(reference)), profile.path);
+          if (url && !imageUrls.includes(url)) imageUrls.push(url);
+        };
+        addImage(profile.image);
+        (profile.images || []).forEach(addImage);
+        const bodyImagePattern = /!\[[^\]]*\]\(\s*((?:[^()\s]|\([^()\s]*\))+)[^)]*\)/g;
+        let bodyImageMatch;
+        while ((bodyImageMatch = bodyImagePattern.exec(markdownBody)) !== null) addImage(bodyImageMatch[1]);
+
+        const initial = escapeHtml((displayName || "?").slice(0, 1).toUpperCase());
+        const imgHtml = imageUrls.length > 1
+          ? `<div class="profile-gallery">${galleryMarkup(imageUrls, displayName, "hero")}</div>`
+          : imageUrls.length === 1
+            ? `<img class="profile-image" src="${escapeHtml(imageUrls[0])}" alt="${escapeHtml(displayName)}" loading="lazy" decoding="async">`
+            : `<div class="profile-image profile-image-placeholder" aria-hidden="true">${initial}</div>`;
         const facts = [
           makeFact(t("birth"), localized?.birth || profile.birth), makeFact(t("death"), localized?.death || profile.death),
           makeFact(t("nationality"), localized?.nationality || profile.nationality), makeFact(t("occupation"), localized?.occupation || profile.occupation),
@@ -5221,58 +5546,48 @@ yield|উৎপাদন করা
         const summary = summaryText ? `<p class="profile-summary">${escapeHtml(summaryText)}</p>` : "";
         const quoteText = localized?.famousLine || profile.famousLine;
         const quote = quoteText ? `<blockquote class="quote-card">${escapeHtml(quoteText)}</blockquote>` : "";
-        const markdownBody = localized?.body || profile.body;
         const body = renderMarkdown(markdownBody, profile.path) || `<p>${escapeHtml(t("noDetails"))}</p>`;
-        const bodyImageUrls = new Set();
-        const markdownImagePattern = /!\[[^\]]*\]\(([^)]+)\)/g;
-        let markdownImageMatch;
-        while ((markdownImageMatch = markdownImagePattern.exec(markdownBody)) !== null) {
-          const resolved = resolvePageAsset(decodeEntities(markdownImageMatch[1].trim()), profile.path);
-          if (resolved) bodyImageUrls.add(resolved);
-        }
-        const additionalImages = (profile.images || []).filter(reference => {
-          const resolved = resolvePageAsset(reference, profile.path);
-          return resolved && !bodyImageUrls.has(resolved);
-        });
-        const metadataGallery = renderMetadataImageGallery(additionalImages, profile.path, displayName);
         const translationStatus = state.language === "bn" && !localized
           ? `<p class="translation-status" role="status">BhasaBot বাংলা পরিচিতি তৈরি করছে…</p>` : "";
         identity.innerHTML = `
           <button class="back-button" id="backFromIdentity" type="button">← ${escapeHtml(t("back"))}</button>
           <div class="profile-hero ${animate ? "animate-in" : ""}">${imgHtml}<div class="profile-hero-copy"><span class="profile-kicker">${escapeHtml(t("profileLabel"))}</span><h1 class="profile-title">${escapeHtml(displayName)}</h1>${summary}${aliasLine}${translationStatus}</div></div>
           ${facts ? `<div class="fact-grid">${facts}</div>` : ""}${quote}
-          <article class="markdown-content">${body}${metadataGallery}</article>
+          <article class="markdown-content">${body}</article>
           <p class="profile-source-note">${escapeHtml(t("sourceNote"))}</p>`;
 
-        // Turn images beneath the Markdown "Images" heading into a touch-friendly carousel.
+        // Under the "Images" heading, one swipeable gallery replaces the loose images.
         const article = identity.querySelector(".markdown-content");
         const imageHeading = [...article.querySelectorAll("h1,h2,h3,h4,h5,h6")]
           .find(heading => heading.textContent.trim().toLowerCase() === "images");
-        if (imageHeading) {
-          const imageNodes = [];
+        if (imageHeading && imageUrls.length) {
           let node = imageHeading.nextElementSibling;
           while (node && !/^H[1-6]$/.test(node.tagName)) {
-            node.querySelectorAll?.(".markdown-image").forEach(image => imageNodes.push(image));
-            if (node.matches?.(".markdown-image")) imageNodes.push(node);
-            node = node.nextElementSibling;
+            const following = node.nextElementSibling;
+            node.querySelectorAll(".markdown-image").forEach(image => image.remove());
+            if (node.tagName === "P" && !node.textContent.trim() && !node.querySelector("img")) node.remove();
+            node = following;
           }
-          if (imageNodes.length > 1) {
-            const track = document.createElement("div");
-            track.className = "image-carousel-track";
-            track.setAttribute("aria-label", "Profile image gallery");
-            imageNodes.forEach(image => track.appendChild(image));
-            imageHeading.after(track);
-          } else if (imageNodes.length === 1) {
-            imageNodes[0].style.marginLeft = "auto";
-            imageNodes[0].style.marginRight = "auto";
-          }
+          imageHeading.insertAdjacentHTML("afterend", galleryMarkup(imageUrls, displayName, "section"));
         }
+        identity.querySelectorAll("[data-gallery]").forEach(root => initGallery(root, () => {
+          if (root.classList.contains("gallery--hero")) {
+            const placeholder = document.createElement("div");
+            placeholder.className = "profile-image profile-image-placeholder";
+            placeholder.textContent = (displayName || "?").slice(0, 1).toUpperCase();
+            const holder = root.closest(".profile-gallery");
+            if (holder) holder.replaceWith(placeholder);
+          } else {
+            root.remove();
+          }
+        }));
+
         const profileImage = identity.querySelector("img.profile-image");
         if (profileImage) profileImage.addEventListener("error", () => {
           const fallback = document.createElement("div"); fallback.className = "profile-image profile-image-placeholder";
           fallback.textContent = (displayName || "?").slice(0, 1).toUpperCase(); profileImage.replaceWith(fallback);
         }, { once: true });
-        identity.querySelectorAll(".markdown-image img").forEach(img => img.addEventListener("error", () => {
+        identity.querySelectorAll(".markdown-content .markdown-image:not(.gallery-slide) img").forEach(img => img.addEventListener("error", () => {
           img.closest(".markdown-image")?.remove();
         }, { once: true }));
         $("#backFromIdentity").addEventListener("click", goHome);
