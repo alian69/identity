@@ -1,58 +1,66 @@
 ---
-# Copy this file into people/ and rename it, for example: people/your-name.md
-# Keep values on one line. Separate multiple aliases/search terms with semicolons.
-name_en: ""
-name_bn: ""
-aliases: ""
+# How to use this template
+# 1. Copy this file into the people folder and give it the person's name, for example people/your-name.md
+# 2. Replace every line that says Write something here with real information
+# 3. Keep all the fields and all nine sections in this order. Use "" for a field with no value
+# 4. Never invent facts or quotes. Leave famous_line and quote empty unless you have a real, sourced one
+name: "Write the full name here"
+name_en: "Write the full name here"
 nickname: ""
+aliases:
+  - "Write another name here"
+alternative_names:
+  - "Write another name here"
+summary: "Write one sentence about the person here"
+description: "Write a short description here"
+short_bio: "Write two or three sentences here"
 date_of_birth: ""
 date_of_death: ""
 nationality: ""
 occupation: ""
-summary: ""
+profession: ""
 famous_line: ""
-# Use a path relative to this Markdown file, for example: ../assets/people/portrait.jpg
-image: ""
-# Add extra English and Bangla keywords here, separated by semicolons.
-search_terms: ""
+quote: ""
+image: "https://alian69.github.io/identity/assets/people/your-name.jpg"
+images:
+  - "https://alian69.github.io/identity/assets/people/your-name.jpg"
+  - "https://alian69.github.io/identity/assets/people/your-name2.jpg"
 ---
 
-# Full name
+## Introduction
 
-Write a short introduction here. Keep it factual and respectful.
+Write the introduction here.
 
-## Personal information
+## Early Life
 
-- **Full name:**
-- **Name in Bangla:**
-- **Nickname:**
-- **Date of birth:**
-- **Date of death:**
-- **Nationality:**
-- **Occupation:**
+Write about the early life here.
 
-## Biography
+## Education
 
-Write the biography here.
+Write about the education here.
 
-## Work and achievements
+## Career
 
-- 
+Write about the career here.
 
-## Famous lines
+## Achievements
 
-> Add a short, accurately attributed quote here, if appropriate.
+Write the achievements here.
+
+## Personal Life
+
+Write about the personal life here.
+
+## Interesting Facts
+
+Write the interesting facts here.
 
 ## Images
 
-Add images separately to `assets/people/`, then reference each image with Markdown:
+![Write a short description here](https://alian69.github.io/identity/assets/people/your-name.jpg)
 
-![Describe the image](../assets/people/your-image.jpg)
+![Write a short description here](https://alian69.github.io/identity/assets/people/your-name2.jpg)
 
 ## Sources
 
-- [Source title](https://example.com) — Add a reliable source for important facts.
-
----
-
-**Publishing reminder:** This repository and its files are public. Do not add private contact details, home or school addresses, account details, sensitive personal information, or photographs of private individuals without their informed permission. Take extra care with children and teenagers. Use only text and images you have permission to publish.
+Write the sources here.
